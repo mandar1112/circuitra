@@ -1,130 +1,44 @@
-
-import { Zap, Code2, Play, Sparkles } from 'lucide-react';
-import './App.css'
+import { useState } from 'react';
+import HomePage from './pages/Home/HomePage';
+import WorkspacePage from './pages/Workspace/WorkspacePage';
+import type { WorkspaceState } from './types/workspace';
 
 
 
 function App() {
- return (
-  <div className='app'>
+  const [currentPage, setCurrentPage] = useState<'home' | 'workspace'>('home');
 
-      <header className='home-header'>
+  const [workspace, setWorkspace] = useState<WorkspaceState>({
+    activeTool: null,
+    openTools: [],
+    panelOpen: false,
+    panelMinimized: false,
+  });
 
-        <div className='brand'>
+  const handleNewProject = () => {
+    setCurrentPage('workspace');
+  };
 
-          <div className='brand-icon'>C</div>
+  const handleOpenProject = () => {
+    console.log('Open Project will be implemented later.');
+  };
 
-          <span>Circuitra</span>        
+  if (currentPage === 'workspace') {
+    return (
+      <WorkspacePage
+        workspace={workspace}
+        onWorkspaceChange={setWorkspace}
+      />
+    );
+  }
 
-        </div>
-
-        <div className='header-actions'>
-
-          <button className='header-button'>Projects</button>
-          <button className='header-button'>Documentation</button>
-
-        </div>
-
-      </header>
-
-      
-      <main className='home-content'>
-
-        <section className='hero-section'>
-
-          <div className='hero-badge'>
-            AI-Powered IoT Engineering
-          </div>
-
-          <h1>
-            Build, Simulate and Deploy
-            <br />
-            <span>Smarter IoT systems.</span>
-          </h1>
-
-          <p>
-            Design circuits, write code, simulate hardware,
-            and build intelligent IoT systems from one desktop application.
-          </p>
-
-
-          <div className="hero-actions">
-            
-            <button className="primary-button">+ New Project</button>
-
-            <button className="secondary-button">Open Project</button>
-          
-          </div>
-
-        </section>
-
-        <section className="feature-grid">
-
-          <div className="feature-card">
-
-            <div className="feature-icon"><Zap /></div>
-
-            <h3>Circuit Design</h3>
-            
-            <p>
-              Build and connect IoT components on an interactive circuit canvas.
-            </p>
-
-          </div>
-
-          <div className="feature-card">
-            
-            <div className="feature-icon"><Code2 /></div>
-            
-            <h3>Embedded Code</h3>
-            
-            <p>
-              Write and manage Arduino and embedded C/C++ code in one workspace.
-            </p>
-
-          </div>
-
-          <div className="feature-card">
-            
-            <div className="feature-icon"><Play /></div>
-            
-            <h3>Simulation</h3>
-            
-            <p>
-              Test your circuit and firmware before connecting physical hardware.
-            </p>
-
-          </div>
-
-          <div className="feature-card">
-            
-            <div className="feature-icon"><Sparkles /></div>
-            
-            <h3>AI Engineering</h3>
-            
-            <p>
-              Use AI to understand, design, debug and improve your IoT projects.
-            </p>
-
-          </div>
-
-        </section>
-
-      </main>
-
-
-      <footer className="home-footer">
-
-        <span>Circuitra</span>
-        
-        <span>AI-Powered IoT Engineering Platform</span>
-        
-        <span>v0.1.0</span>
-      
-      </footer>
-
-    </div>
- );
+  return (
+    <HomePage
+      onNewProject={handleNewProject}
+      onOpenProject={handleOpenProject}
+    />
+  );
 }
 
-export default App
+
+export default App;
