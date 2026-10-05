@@ -421,3 +421,99 @@
 .status-version {
     margin-left: auto;
 }
+
+.workspace-panel-tabs {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    min-height: 42px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.workspace-panel-tab-list {
+    display: flex;
+    align-items: stretch;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+}
+
+.workspace-panel-tab-list::-webkit-scrollbar {
+    height: 3px;
+}
+
+.workspace-panel-tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: max-content;
+    padding: 0 10px;
+    border: none;
+    border-right: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.workspace-panel-tab:hover {
+    background: var(--hover-background);
+    color: var(--text-primary);
+}
+
+.workspace-panel-tab.active {
+    background: var(--panel-background);
+    color: var(--text-primary);
+}
+
+.workspace-panel-tab-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    margin-left: 2px;
+    border-radius: 4px;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.workspace-panel-tab-close:hover {
+    background: var(--hover-background);
+}
+
+.workspace-panel-actions {
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+}
+
+.workspace-panel-actions button,
+.workspace-panel-minimized button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.workspace-panel-actions button:hover,
+.workspace-panel-minimized button:hover {
+    background: var(--hover-background);
+    color: var(--text-primary);
+}
+ 
+.workspace-panel-minimized {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+

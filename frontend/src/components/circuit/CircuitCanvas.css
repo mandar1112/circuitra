@@ -1,0 +1,88 @@
+
+.circuit-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #111318;
+  border: 1px solid #272a32;
+}
+
+.canvas-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.canvas-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.canvas-empty-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #383c46;
+  border-radius: 12px;
+  color: #8b919d;
+  font-size: 28px;
+}
+
+.canvas-empty-state h2 {
+  margin: 0 0 8px;
+  color: #e7e9ed;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.canvas-empty-state p {
+  margin: 0;
+  color: #777d88;
+  font-size: 13px;
+}
+
+.canvas-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid #2d3038;
+  border-radius: 8px;
+  background: #181a20;
+}
+
+.canvas-controls button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #c5c9d0;
+  cursor: pointer;
+}
+
+.canvas-controls button:hover {
+  background: #252830;
+}
+
+.canvas-controls span {
+  min-width: 48px;
+  text-align: center;
+  color: #9da3ae;
+  font-size: 12px;
+}

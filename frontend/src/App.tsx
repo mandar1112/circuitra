@@ -13,6 +13,7 @@ function App() {
     openTools: [],
     panelOpen: false,
     panelMinimized: false,
+    selectedBoard: null,
   });
 
   const handleNewProject = () => {

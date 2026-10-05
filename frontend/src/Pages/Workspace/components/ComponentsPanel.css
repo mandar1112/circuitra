@@ -1,0 +1,117 @@
+
+.components-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    height: 100%;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.components-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+}
+
+.components-search input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+}
+
+.components-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.components-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.65;
+}
+
+.components-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.components-categories button {
+    padding: 9px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+}
+
+.components-categories button:hover {
+    background: var(--hover-background);
+}
+
+.components-categories button.active {
+    background: var(--hover-background);
+    border-color: currentColor;
+}
+
+.components-empty {
+    padding: 24px 12px;
+    text-align: center;
+    opacity: 0.65;
+}
+
+.components-empty-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.components-empty p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.components-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.component-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.component-item:hover {
+    background: var(--hover-background);
+}
+
+.component-item-name {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.component-item-category {
+    font-size: 11px;
+    opacity: 0.6;
+}

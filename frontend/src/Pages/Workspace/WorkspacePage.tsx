@@ -2,7 +2,10 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Play, Save } from 'lucide-react';
 import { workspaceTools } from '../../types/workspaceTools';
 import type { WorkspaceState } from '../../types/workspace';
+import ComponentsPanel from './components/ComponentsPanel';
+
 import './WorkspacePage.css';
+
 
 
 interface WorkspacePageProps {
@@ -15,19 +18,38 @@ function WorkspacePage({ workspace, onWorkspaceChange }: WorkspacePageProps) {
     const activeTool = workspaceTools.find((tool) => tool.id === workspace.activeTool);
 
     const handleToolClick = (toolId: WorkspaceState['activeTool']) => {
+        if (!toolId) {
+            return;
+        }
+
+        const alreadyOpen = workspace.openTools.includes(toolId);
+        
         onWorkspaceChange({
             ...workspace,
             activeTool: toolId,
+            openTools: alreadyOpen
+                ? workspace.openTools
+                : [...workspace.openTools, toolId],
             panelOpen: true,
             panelMinimized: false,
         });
     };
 
     const handlePanelClose = () => {
+        if (!workspace.activeTool) {
+            return;
+        }
+
+        const remainingTools = workspace.openTools.filter(
+            (tool) => tool !== workspace.activeTool
+        );
+
         onWorkspaceChange({
             ...workspace,
-            panelOpen: false,
-            activeTool: null,
+            activeTool: remainingTools.length > 0 ? remainingTools[remainingTools.length - 1] : null,
+            openTools: remainingTools,
+            panelOpen: remainingTools.length > 0,
+            panelMinimized: false,
         });
     };
 
@@ -134,87 +156,116 @@ function WorkspacePage({ workspace, onWorkspaceChange }: WorkspacePageProps) {
 
 
                 {workspace.panelOpen && (
+                    <aside className={`workspace-panel ${workspace.panelMinimized ? 'minimized' : ''}`}>
+                        {!workspace.panelMinimized && (
+                            <div className="workspace-panel-tabs">
+                                <div className="workspace-panel-tab-list">
+                                    {workspace.openTools.map((toolId) => {
+                                        const tool = workspaceTools.find(
+                                            (item) => item.id === toolId
+                                        );
 
-                    <aside
-                        className={`workspace-panel ${workspace.panelMinimized ? 'minimized' : ''}`}>
+                                        if (!tool) {
+                                            return null;
+                                        }
 
-                        <div className="workspace-panel-header">
+                                        const Icon = tool.icon;
 
-                            <div className="workspace-panel-title">
+                                        return (
+                                            <button
+                                                key={tool.id}
+                                                className={`workspace-panel-tab ${
+                                                    workspace.activeTool === tool.id ? 'active' : ''
+                                                }`}
+                                                onClick={() =>
+                                                    onWorkspaceChange({
+                                                        ...workspace,
+                                                        activeTool: tool.id,
+                                                        panelOpen: true,
+                                                        panelMinimized: false,
+                                                    })
+                                                }
+                                                title={tool.label}
+                                            >
+                                                <Icon size={15} />
+                                                <span>{tool.label}</span>
 
-                                {activeTool && (
-                                    <>
-                                        <activeTool.icon size={18} />
-                                        <span>{activeTool.label}</span>
-                                    </>
-                                )}
+                                                <span
+                                                    className="workspace-panel-tab-close"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
 
+                                                        const remainingTools =
+                                                            workspace.openTools.filter(
+                                                                (item) => item !== tool.id
+                                                            );
+
+                                                        let nextActiveTool = workspace.activeTool;
+
+                                                        if (tool.id === workspace.activeTool) {
+                                                            nextActiveTool =
+                                                                remainingTools[
+                                                                    remainingTools.length - 1
+                                                                ] ?? null;
+                                                        }
+
+                                                        onWorkspaceChange({
+                                                            ...workspace,
+                                                            openTools: remainingTools,
+                                                            activeTool: nextActiveTool,
+                                                            panelOpen: remainingTools.length > 0,
+                                                            panelMinimized: false,
+                                                        });
+                                                    }}
+                                                >
+                                                    ×
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="workspace-panel-actions">
+                                    <button
+                                        onClick={handlePanelMinimize}
+                                        title="Minimize panel"
+                                    >
+                                        <ChevronRight size={17} />
+                                    </button>
+                                </div>
                             </div>
+                        )}
 
-                            <div className="workspace-panel-actions">
-
+                        {workspace.panelMinimized && (
+                            <div className="workspace-panel-minimized">
                                 <button
                                     onClick={handlePanelMinimize}
-                                    title={workspace.panelMinimized ? 'Expand panel' : 'Minimize panel'}>
-                                    {workspace.panelMinimized ? (
-                                        <ChevronLeft size={17} />
-                                    ) : (
-                                        <ChevronRight size={17} />
-                                    )}
+                                    title="Expand panel"
+                                >
+                                    <ChevronLeft size={17} />
                                 </button>
-
-                                <button onClick={handlePanelClose} title="Close panel">
-                                    ×
-                                </button>
-
                             </div>
-
-                        </div>
-
+                        )}
 
                         {!workspace.panelMinimized && (
-
                             <div className="workspace-panel-content">
 
                                 {workspace.activeTool === 'project' && (
                                     <div className="tool-placeholder">
-                                        
                                         <h3>Project</h3>
-                                        
                                         <p>
                                             Manage your project files, source code,
                                             assets and configuration.
                                         </p>
-
                                     </div>
                                 )}
 
                                 {workspace.activeTool === 'components' && (
-                                    <div className="tool-placeholder">
-                                        
-                                        <h3>Components</h3>
-                                        
-                                        <p>
-                                            Browse and add boards, sensors,
-                                            actuators and other IoT components.
-                                        </p>
-
-                                        <div className="component-list">
-                                        
-                                            <button>ESP32</button>
-                                            <button>Arduino Uno</button>
-                                            <button>DHT11</button>
-                                            <button>HC-SR04</button>
-                                            <button>LED</button>
-
-                                        </div>
-
-                                    </div>
+                                    <ComponentsPanel />
                                 )}
 
                                 {workspace.activeTool === 'code' && (
                                     <div className="tool-placeholder">
-
                                         <h3>Code</h3>
 
                                         <p>
@@ -222,74 +273,62 @@ function WorkspacePage({ workspace, onWorkspaceChange }: WorkspacePageProps) {
                                         </p>
 
                                         <div className="code-file">
-
                                             <span>main.cpp</span>
-
                                         </div>
-
                                     </div>
                                 )}
 
                                 {workspace.activeTool === 'simulation' && (
                                     <div className="tool-placeholder">
-                                        
                                         <h3>Simulation</h3>
-                                        
+
                                         <p>
                                             Test your circuit and firmware before
                                             connecting physical hardware.
                                         </p>
-
                                     </div>
                                 )}
 
                                 {workspace.activeTool === 'ai' && (
                                     <div className="tool-placeholder">
-                                        
                                         <h3>AI Engineering</h3>
-                                        
+
                                         <p>
                                             Ask Circuitra AI to design, explain,
                                             generate or debug your IoT system.
                                         </p>
 
-                                        <div className="ai-input">Ask Circuitra AI...</div>
-
+                                        <div className="ai-input">
+                                            Ask Circuitra AI...
+                                        </div>
                                     </div>
                                 )}
 
                                 {workspace.activeTool === 'hardware' && (
                                     <div className="tool-placeholder">
-                                        
                                         <h3>Hardware</h3>
-                                        
+
                                         <p>
                                             Connect boards, upload firmware and
                                             monitor connected devices.
                                         </p>
-
                                     </div>
                                 )}
 
                                 {workspace.activeTool === 'console' && (
                                     <div className="tool-placeholder">
-                                        
                                         <h3>Console</h3>
-                                        
+
                                         <p>
                                             Project logs, compiler output and
                                             hardware messages will appear here.
                                         </p>
-
                                     </div>
                                 )}
 
                             </div>
-
                         )}
-
                     </aside>
-
                 )}
 
             </div>
@@ -299,7 +338,7 @@ function WorkspacePage({ workspace, onWorkspaceChange }: WorkspacePageProps) {
 
                 <span className="status-connected">Ready</span>
 
-                <span>Board: Not selected</span>
+                <span>Board: {workspace.selectedBoard?.name ?? 'Not selected'}</span>
 
                 <span>Simulation: Idle</span>
 
