@@ -1,129 +1,194 @@
-
-import { Search } from 'lucide-react';
-import { useState } from 'react';
-import type { ComponentCategory } from '../../../types/component';
+import { useMemo, useState } from 'react';
+import { Cpu, Search } from 'lucide-react';
 import { componentLibrary } from '../../../data/componentLibrary';
 
 import './ComponentsPanel.css';
 
 
+interface ComponentsPanelProps {
+    onAddComponent: (componentID: string) => void;
+}
 
-const categories: { id: ComponentCategory; label: string }[] = [
-    { id: 'board', label: 'Boards' },
-    { id: 'sensor', label: 'Sensors' },
-    { id: 'actuator', label: 'Actuators' },
-    { id: 'display', label: 'Displays' },
-    { id: 'communication', label: 'Communication' },
-    { id: 'power', label: 'Power' },
-    { id: 'passive', label: 'Passive' },
-    { id: 'other', label: 'Other' },
+
+const categories = [
+    'Boards',
+    'Sensors',
+    'Actuators',
+    'Displays',
+    'Communication',
+    'Power',
+    'Passive',
+    'Other',
 ];
 
 
-function ComponentsPanel() {
-    const [search, setSearch] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState<ComponentCategory | null>(null);
 
-    const filteredComponents = componentLibrary.filter((component) => {
-        const matchesSearch = component.name.toLowerCase().includes(search.toLowerCase());
+function ComponentsPanel({ onAddComponent }: ComponentsPanelProps) {
 
-        const matchesCategory =
-            selectedCategory === null ||
-            component.category === selectedCategory;
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-        return matchesSearch && matchesCategory;
-    });
+
+    const filteredComponents = useMemo(() => {
+
+        return componentLibrary.filter((component) => {
+
+            const matchesSearch =
+                component.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                component.description?.toLowerCase().includes(searchQuery.toLowerCase());
+
+
+            const matchesCategory =
+                !selectedCategory ||
+                component.category.toLowerCase() === selectedCategory.toLowerCase();
+
+
+            return matchesSearch && matchesCategory;
+
+        });
+
+    }, [searchQuery, selectedCategory]);
+
 
     return (
-        <div className="components-panel">
+        <div className="components-panel-content">
 
-            <div className="components-search">
-                <Search size={16} />
+            <div className="component-search">
+
+                <Search size={18} />
 
                 <input
                     type="text"
                     placeholder="Search components..."
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                 />
+
+                {searchQuery && (
+
+                    <button
+                        className="clear-search"
+                        onClick={() => setSearchQuery('')}
+                        title="Clear search"
+                    >
+                        ×
+                    </button>
+
+                )}
+
             </div>
 
-            <div className="components-section">
 
-                <div className="components-section-title">
+            <div className="component-section">
+
+                <div className="component-section-title">
                     Categories
                 </div>
 
-                <div className="components-categories">
+
+                <div className="component-categories">
 
                     {categories.map((category) => (
+
                         <button
-                            key={category.id}
-                            className={
-                                selectedCategory === category.id
-                                    ? 'active'
-                                    : ''
-                            }
+                            key={category}
+                            className={`category-button ${selectedCategory === category ? 'active' : ''}`}
                             onClick={() =>
                                 setSelectedCategory(
-                                    selectedCategory === category.id
-                                        ? null
-                                        : category.id
+                                    selectedCategory === category ? null : category
                                 )
                             }
                         >
-                            {category.label}
+                            {category}
                         </button>
+
                     ))}
 
                 </div>
 
             </div>
 
-            <div className="components-section">
 
-                <div className="components-section-title">
-                    Component Library
+            <div className="component-section">
+
+                <div className="component-section-header">
+
+                    <div className="component-section-title">
+                        Component Library
+                    </div>
+
+                    <span className="component-count">
+                        {filteredComponents.length}
+                    </span>
+
                 </div>
 
-                {filteredComponents.length === 0 ? (
-                    <div className="components-empty">
 
-                        <div className="components-empty-title">
-                            No components available
+                <div className="component-list">
+
+                    {filteredComponents.length === 0 ? (
+
+                        <div className="component-empty">
+
+                            <div className="component-empty-icon">
+                                <Search size={20} />
+                            </div>
+
+                            <strong>
+                                No components found
+                            </strong>
+
+                            <p>
+                                Try a different search or category.
+                            </p>
+
                         </div>
 
-                        <p>
-                            Components will appear here when the Circuitra
-                            component library is connected.
-                        </p>
+                    ) : (
 
-                    </div>
-                ) : (
-                    <div className="components-list">
+                        filteredComponents.map((component) => (
 
-                        {filteredComponents.map((component) => (
                             <button
+                                className="component-card"
                                 key={component.id}
-                                className="component-item"
+                                onClick={() => onAddComponent(component.id)}
                             >
-                                <span className="component-item-name">
-                                    {component.name}
-                                </span>
 
-                                <span className="component-item-category">
-                                    {component.category}
-                                </span>
+                                <div className="component-card-icon">
+                                    <Cpu size={20} />
+                                </div>
+
+
+                                <div className="component-card-info">
+
+                                    <div className="component-card-name">
+                                        {component.name}
+                                    </div>
+
+                                    <div className="component-card-category">
+                                        {component.category}
+                                    </div>
+
+                                    <div className="component-card-description">
+                                        {component.description}
+                                    </div>
+
+                                </div>
+
                             </button>
-                        ))}
 
-                    </div>
-                )}
+                        ))
+
+                    )}
+
+                </div>
 
             </div>
 
         </div>
     );
+
 }
+
 
 export default ComponentsPanel;

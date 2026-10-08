@@ -1,115 +1,194 @@
+import { useMemo, useState } from 'react';
+import { Cpu, Search } from 'lucide-react';
+import { componentLibrary } from '../../../data/componentLibrary';
 
-import { Search, X } from 'lucide-react';
 import './ComponentsPanel.css';
 
 
 interface ComponentsPanelProps {
-  onClose: () => void;
+  onAddComponent: (componentID: string) => void;
 }
 
 
 
-function ComponentsPanel({ onClose }: ComponentsPanelProps) {
+const categories = [
+  'Boards',
+  'Sensors',
+  'Actuators',
+  'Displays',
+  'Communication',
+  'Power',
+  'Passive',
+  'Other',
+];
+
+
+
+function ComponentsPanel({ onAddComponent }: ComponentsPanelProps) {
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+
+  const filteredComponents = useMemo(() => {
+
+    return componentLibrary.filter((component) => {
+
+      const matchesSearch =
+        component.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        component.description.toLowerCase().includes(searchQuery.toLowerCase());
+
+
+      const matchesCategory =
+        !selectedCategory ||
+        component.category.toLowerCase() === selectedCategory.toLowerCase();
+
+
+      return matchesSearch && matchesCategory;
+
+    });
+
+  }, [searchQuery, selectedCategory]);
+
+
   return (
-    <aside className="components-panel">
+    <div className="components-panel-content">
 
-      <div className="components-header">
+      <div className="component-search">
 
-        <div>
-          <h2>Components</h2>
-          <span>Build your circuit</span>
+        <Search size={18} />
+
+        <input
+          type="text"
+          placeholder="Search components..."
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
+
+        {searchQuery && (
+
+          <button
+            className="clear-search"
+            onClick={() => setSearchQuery('')}
+            title="Clear search"
+          >
+            ×
+          </button>
+
+        )}
+
+      </div>
+
+
+      <div className="component-section">
+
+        <div className="component-section-title">
+          Categories
         </div>
 
-        <button className="components-close" onClick={onClose} title="Close Components">
-          <X size={18} />
-        </button>
+
+        <div className="component-categories">
+
+          {categories.map((category) => (
+
+            <button
+              key={category}
+              className={`category-button ${selectedCategory === category ? 'active' : ''}`}
+              onClick={() =>
+                setSelectedCategory(
+                  selectedCategory === category ? null : category
+                )
+              }
+            >
+              {category}
+            </button>
+
+          ))}
+
+        </div>
 
       </div>
 
-      <div className="components-search">
 
-        <Search size={16} />
+      <div className="component-section">
 
-        <input type="text" placeholder="Search components..."/>
+        <div className="component-section-header">
+
+          <div className="component-section-title">
+            Component Library
+          </div>
+
+          <span className="component-count">
+            {filteredComponents.length}
+          </span>
+
+        </div>
+
+
+        <div className="component-list">
+
+          {filteredComponents.length === 0 ? (
+
+            <div className="component-empty">
+
+              <div className="component-empty-icon">
+                <Search size={20} />
+              </div>
+
+              <strong>
+                No components found
+              </strong>
+
+              <p>
+                Try a different search or category.
+              </p>
+
+            </div>
+
+          ) : (
+
+            filteredComponents.map((component) => (
+
+              <button
+                className="component-card"
+                key={component.id}
+                onClick={() => onAddComponent(component.id)}
+              >
+
+                <div className="component-card-icon">
+                  <Cpu size={20} />
+                </div>
+
+
+                <div className="component-card-info">
+
+                  <div className="component-card-name">
+                    {component.name}
+                  </div>
+
+                  <div className="component-card-category">
+                    {component.category}
+                  </div>
+
+                  <div className="component-card-description">
+                    {component.description}
+                  </div>
+
+                </div>
+
+              </button>
+
+            ))
+
+          )}
+
+        </div>
 
       </div>
 
-      <div className="components-content">
-
-        <section className="component-category">
-
-          <h3>Boards</h3>
-
-          <div className="component-list">
-
-            <button className="component-item">
-              <span className="component-symbol">▣</span>
-              <span>Development Board</span>
-            </button>
-
-          </div>
-
-        </section>
-
-        <section className="component-category">
-
-          <h3>Sensors</h3>
-
-          <div className="component-list">
-
-            <button className="component-item">
-              <span className="component-symbol">◉</span>
-              <span>Sensor</span>
-            </button>
-
-          </div>
-
-        </section>
-
-        <section className="component-category">
-
-          <h3>Passive</h3>
-
-          <div className="component-list">
-
-            <button className="component-item">
-              <span className="component-symbol">R</span>
-              <span>Resistor</span>
-            </button>
-
-            <button className="component-item">
-              <span className="component-symbol">C</span>
-              <span>Capacitor</span>
-            </button>
-
-          </div>
-
-        </section>
-
-        <section className="component-category">
-
-          <h3>Actuators</h3>
-
-          <div className="component-list">
-
-            <button className="component-item">
-              <span className="component-symbol">●</span>
-              <span>LED</span>
-            </button>
-
-            <button className="component-item">
-              <span className="component-symbol">↻</span>
-              <span>Motor</span>
-            </button>
-
-          </div>
-
-        </section>
-
-      </div>
-
-    </aside>
+    </div>
   );
+
 }
 
 

@@ -1,0 +1,382 @@
+
+.component-properties-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+
+.component-properties-header {
+    padding: 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+
+.component-properties-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+
+.component-properties-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--accent-color);
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+
+.component-properties-title h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+
+.component-properties-title span {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+
+.component-properties-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px;
+}
+
+
+.component-properties-section {
+    margin-bottom: 24px;
+}
+
+
+.component-properties-section-title {
+    margin-bottom: 10px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+
+.component-properties-description {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+
+.component-properties-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+
+.component-property-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+
+.component-property-field label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.component-property-field input,
+.component-property-field select {
+    width: 100%;
+    min-height: 38px;
+    box-sizing: border-box;
+    padding: 0 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    outline: none;
+    background: var(--surface-color);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+
+.component-property-field input:focus,
+.component-property-field select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px color-mix(
+        in srgb,
+        var(--accent-color) 15%,
+        transparent
+    );
+}
+
+
+.component-property-field input:disabled,
+.component-property-field select:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+
+.component-property-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+
+.component-property-input input {
+    padding-right: 42px;
+}
+
+
+.component-property-input span {
+    position: absolute;
+    right: 11px;
+    color: var(--text-muted);
+    font-size: 12px;
+    pointer-events: none;
+}
+
+
+.component-properties-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+
+.component-properties-section-header .component-properties-section-title {
+    margin-bottom: 0;
+}
+
+
+.component-properties-section-header > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--surface-hover);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+.component-pins-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+
+.component-pin-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--surface-color);
+}
+
+
+.component-pin-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+
+.component-pin-info {
+    min-width: 0;
+}
+
+
+.component-pin-info strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.component-pin-info span {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+
+.component-properties-footer {
+    flex-shrink: 0;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-color);
+    background: var(--surface-color);
+}
+
+
+.component-properties-footer-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+
+.component-action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    min-height: 34px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+
+.component-action-button:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+}
+
+
+.component-action-button.danger:hover {
+    color: #ef4444;
+}
+
+
+.component-properties-unsaved {
+    margin-bottom: 9px;
+    color: #f59e0b;
+    font-size: 11px;
+}
+
+
+.component-properties-save-actions {
+    display: flex;
+    gap: 8px;
+}
+
+
+.component-cancel-button,
+.component-apply-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
+.component-cancel-button {
+    flex: 0.8;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+
+.component-apply-button {
+    flex: 1.4;
+    border: 1px solid var(--accent-color);
+    background: var(--accent-color);
+    color: white;
+}
+
+
+.component-cancel-button:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+
+.component-apply-button:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+
+.component-cancel-button:disabled,
+.component-apply-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+
+.component-properties-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 30px;
+    text-align: center;
+}
+
+
+.component-properties-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--surface-hover);
+    color: var(--text-muted);
+}
+
+
+.component-properties-empty h3 {
+    margin: 0 0 7px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+
+.component-properties-empty p {
+    max-width: 250px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}

@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import HomePage from './pages/Home/HomePage';
 import WorkspacePage from './pages/Workspace/WorkspacePage';
@@ -9,11 +10,13 @@ function App() {
   const [currentPage, setCurrentPage] = useState<'home' | 'workspace'>('home');
 
   const [workspace, setWorkspace] = useState<WorkspaceState>({
-    activeTool: null,
-    openTools: [],
-    panelOpen: false,
-    panelMinimized: false,
-    selectedBoard: null,
+      activeTool: null,
+      openTools: [],
+      panelOpen: false,
+      panelMinimized: false,
+      selectedBoard: null,
+      placedComponents: [],
+      selectedComponentId: null,
   });
 
   const handleNewProject = () => {
