@@ -98,6 +98,33 @@
     background: #1d4ed8;
 }
 
+.workspace-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.workspace-home-button {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d8dee8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.workspace-home-button:hover {
+    background: #edf4ff;
+    color: #2563eb;
+}
+
 
 /* BODY */
 
@@ -177,6 +204,8 @@
     flex-shrink: 0;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     padding: 0 20px;
     border-bottom: 1px solid #e1e6ef;
     background: #ffffff;
@@ -189,7 +218,7 @@
     font-weight: 700;
 }
 
-.workspace-main-header span {
+.workspace-main-header > div:first-child > span {
     display: block;
     margin-top: 2px;
     color: #8490a3;
@@ -509,4 +538,10 @@
 
 .status-version {
     margin-left: auto;
+}
+
+/* Responsive workspace layout */
+
+@media (max-width: 800px) {
+    .workspace-main-header { padding: 0 12px; }
 }

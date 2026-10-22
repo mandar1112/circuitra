@@ -23,3 +23,12 @@ textarea,
 select {
   font: inherit;
 }
+:root {
+  --border-color: #dfe5ee;
+  --accent-color: #2563eb;
+  --text-primary: #1d2940;
+  --text-secondary: #475569;
+  --text-muted: #7b879b;
+  --surface-color: #ffffff;
+  --surface-hover: #f7f9fc;
+}

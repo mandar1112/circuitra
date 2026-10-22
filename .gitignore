@@ -9,6 +9,14 @@ frontend/dist/
 frontend/dist-electron/
 backend/dist/
 
+
+frontend/build
+frontend/dist
+
+.zip
+
+/tools/
+
 # Environment variables
 .env
 .env.*
@@ -33,3 +41,7 @@ npm-debug.log*
 
 .zip
 frontend/*.zip
+
+# Generated oversized footprint suggestion reports
+/tools/component-ingestion/output-catalogue-kicad9-v2/footprint-suggestions/footprint-filter-suggestions-report.csv
+/tools/component-ingestion/output-catalogue-kicad9-v2/footprint-suggestions/footprint-filter-suggestions.json

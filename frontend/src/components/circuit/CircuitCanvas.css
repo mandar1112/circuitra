@@ -6,25 +6,104 @@
     overflow: hidden;
     outline: none;
     background: #f7f9fc;
+    isolation: isolate;
 }
 
 .canvas-grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(#d9e0ea 1px, transparent 1px);
+    background-color: #f7f9fc;
+    background-image: radial-gradient(#d5deeb 1px, transparent 1px);
     background-size: 22px 22px;
+    pointer-events: none;
+}
+
+.canvas-toolbar {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.canvas-tool-group {
+    display: inline-flex;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid #dfe5ee;
+    border-radius: 9px;
+    background: rgba(255,255,255,.96);
+    box-shadow: 0 3px 14px rgba(15,23,42,.06);
+    pointer-events: auto;
+}
+
+.canvas-tool-group button {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #617089;
+    font-size: 10px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.canvas-tool-group button:hover { background: #f5f8fc; color: #263750; }
+.canvas-tool-group button.active { border-color: #d5e3ff; background: #edf4ff; color: #2563eb; }
+.canvas-tool-group button.wire-tool { background: #eff6ff; }
+.canvas-toolbar-hint { color: #77849a; font-size: 10px; text-shadow: 0 1px #fff; }
+.canvas-wire-colors { display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border: 1px solid #dfe5ee; border-radius: 9px; background: rgba(255,255,255,.97); box-shadow: 0 3px 14px rgba(15,23,42,.06); pointer-events: auto; }
+.canvas-wire-colors button { width: 17px; height: 17px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.95); border-radius: 50%; background: var(--wire-color); box-shadow: 0 0 0 1px rgba(55,65,81,.28); cursor: pointer; }
+.canvas-wire-colors button:hover { transform: scale(1.12); }
+.canvas-wire-colors button.active { box-shadow: 0 0 0 2px #2563eb, 0 0 0 4px white; }
+
+.canvas-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: top left;
+    pointer-events: none;
+}
+.canvas-wire-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+.canvas-wire-underlay {
+    fill: none;
+    stroke: rgba(255,255,255,.92);
+    stroke-width: 7;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+.canvas-wire-path {
+    fill: none;
+    stroke: #e53935;
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    filter: drop-shadow(0 1px 1px rgba(15,23,42,.18));
 }
 
 .canvas-empty-state {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 390px;
-    transform: translate(-50%, -50%);
+    width: min(390px, calc(100% - 40px));
+    transform: translate(-50%, -45%);
     text-align: center;
+    z-index: 3;
     pointer-events: none;
 }
-
 .canvas-empty-icon {
     width: 52px;
     height: 52px;
@@ -32,167 +111,299 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 13px;
+    border-radius: 14px;
     background: #2563eb;
-    color: #ffffff;
-    font-size: 24px;
-    font-weight: 600;
+    color: #fff;
+    box-shadow: 0 9px 22px rgba(37,99,235,.18);
 }
+.canvas-empty-state h2 { margin: 0 0 8px; color: #1d2940; font-size: 20px; }
+.canvas-empty-state p { margin: 0 auto; max-width: 350px; color: #718096; font-size: 12px; line-height: 1.7; }
 
-.canvas-empty-state h2 {
-    margin: 0 0 8px;
-    color: #1d2940;
-    font-size: 20px;
-}
-
-.canvas-empty-state p {
-    margin: 0;
-    color: #718096;
-    font-size: 13px;
-}
-
-
-/* CANVAS COMPONENT */
-
-.canvas-component {
+/* Components are rendered as direct physical models, not white cards. */
+.canvas-component-instance {
     position: absolute;
     z-index: 5;
-    width: 180px;
-    min-height: 70px;
-    border: 1px solid #d9e1ec;
-    border-radius: 10px;
-    background: #ffffff;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+    pointer-events: none;
+}
+.canvas-component-model {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: center center;
     cursor: grab;
     user-select: none;
+    pointer-events: auto;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
 }
-
-.canvas-component:active {
-    cursor: grabbing;
+.canvas-component-model:active { cursor: grabbing; }
+.canvas-component-model:hover { filter: drop-shadow(0 0 3px rgba(59,130,246,.24)); }
+.canvas-component-model:has(.breadboard-native-model) { cursor: default; }
+.canvas-component-model:has(.breadboard-native-model).selected { outline-offset: 1px; }
+.canvas-component-model.selected {
+    outline: 1px dashed #2563eb;
+    outline-offset: 3px;
+    filter: drop-shadow(0 0 3px rgba(37,99,235,.16));
 }
-
-.canvas-component:hover {
-    border-color: #93b4ef;
+.canvas-component-model.wire-target { cursor: crosshair; }
+.canvas-component-model > .wokwi-native-model,
+.canvas-component-model > .breadboard-native-model {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
 }
-
-.canvas-component.selected {
-    border: 2px solid #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.canvas-component-body {
+.canvas-component-model > .breadboard-native-model { pointer-events: none; }
+/* Native controls should only receive input in Interact mode; otherwise the model itself is draggable/selectable. */
+.canvas-component-model:not(.interact-target) > .wokwi-native-model { pointer-events: none; }
+.canvas-component-model.dense-pins .canvas-pin-model { width: 8px; height: 8px; font-size: 5px; }
+.canvas-component-label {
+    position: absolute;
+    z-index: 7;
+    transform: translateX(-50%);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 11px;
-    padding: 12px;
+    gap: 1px;
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px white, 0 -1px 2px white;
 }
+.canvas-component-label strong {
+    max-width: 260px;
+    overflow: hidden;
+    color: #243247;
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 14px;
+    text-overflow: ellipsis;
+}
+.canvas-component-label span { color: #8290a4; font-size: 9px; line-height: 11px; }
+.canvas-component-label:active { cursor: grabbing; }
 
-.canvas-component-icon {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
+/* Pin hit targets are centred over Wokwi's native pinInfo coordinates. They fade in
+   on hover/selection and become visible while wiring, so they don't cover the model. */
+.canvas-pin-model {
+    position: absolute;
+    z-index: 12;
+    width: 13px;
+    height: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    background: #eff6ff;
-    color: #2563eb;
-    font-size: 16px;
+    padding: 0;
+    border: 1px solid rgba(59, 87, 129, .45);
+    border-radius: 50%;
+    background: rgba(255,255,255,.78);
+    color: #1d4ed8;
+    box-shadow: 0 1px 3px rgba(15,23,42,.12);
+    font-size: 7px;
+    line-height: 1;
+    cursor: crosshair;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    transition: opacity .12s ease, transform .12s ease, background .12s ease;
+}
+.canvas-component-model:hover .canvas-pin-model,
+.canvas-component-model.selected .canvas-pin-model,
+.canvas-component-model.wire-target .canvas-pin-model { opacity: .98; }
+.canvas-component-model.wire-target .canvas-pin-model { pointer-events: auto; }
+.canvas-component-model.interact-target .canvas-pin-model { opacity: 0 !important; pointer-events: none !important; }
+.canvas-pin-model:hover,
+.canvas-pin-model.wire-enabled { z-index: 14; border: 2px solid #2563eb; background: #dbeafe; color: #1d4ed8; transform: translate(-50%, -50%) scale(1.35); }
+
+/* Reveal a small native pin/terminal label on hover rather than surrounding each model with a card. */
+.canvas-component-model.wire-target .canvas-pin-model:hover::after {
+    content: attr(data-pin-number);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    z-index: 30;
+    transform: translateX(-50%);
+    padding: 3px 5px;
+    border: 1px solid #c7d8f6;
+    border-radius: 4px;
+    background: #fff;
+    color: #1d4ed8;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .12);
+    font-size: 9px;
     font-weight: 700;
-}
-
-.canvas-component-info {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.canvas-component-info strong {
-    color: #172033;
-    font-size: 13px;
+    line-height: 1;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    pointer-events: none;
 }
 
-.canvas-component-info span {
-    color: #718096;
-    font-size: 11px;
-    text-transform: capitalize;
-}
-
-
-/* COMPONENT ACTIONS */
-
+.canvas-pin-model.pending { opacity: 1; border-color: #fff; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.22); }
+.wire-mode-active .canvas-pin-model { border-width: 2px; opacity: .98; }
 .canvas-component-actions {
     position: absolute;
-    top: -34px;
-    right: 0;
+    z-index: 15;
+    top: -30px;
+    right: -12px;
     display: flex;
     gap: 4px;
     padding: 3px;
     border: 1px solid #dce3ed;
     border-radius: 7px;
-    background: #ffffff;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(15,23,42,.1);
+    transform: rotate(0deg);
+    pointer-events: auto;
 }
+.canvas-component-actions button { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 5px; background: transparent; color: #64748b; cursor: pointer; }
+.canvas-component-actions button:hover { background: #f1f5f9; color: #2563eb; }
 
-.canvas-component-actions button {
-    width: 26px;
-    height: 26px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: #64748b;
-    font-size: 16px;
-    cursor: pointer;
+.canvas-wire-status {
+    position: absolute;
+    bottom: 61px;
+    left: 50%;
+    z-index: 15;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 9px 12px;
+    border: 1px solid #cfe0ff;
+    border-radius: 8px;
+    background: #f6f9ff;
+    color: #245fc6;
+    box-shadow: 0 3px 12px rgba(15,23,42,.06);
+    font-size: 10px;
+    white-space: nowrap;
 }
-
-.canvas-component-actions button:hover {
-    background: #f1f5f9;
-    color: #2563eb;
-}
-
-
-/* CANVAS CONTROLS */
 
 .canvas-controls {
     position: absolute;
     right: 16px;
     bottom: 16px;
-    z-index: 10;
+    z-index: 20;
     display: flex;
     align-items: center;
     gap: 4px;
     padding: 4px;
-    border: 1px solid #dce3ed;
+    border: 1px solid #dfe5ee;
     border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(15,23,42,.08);
+}
+.canvas-controls button { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 5px; background: transparent; color: #64748b; cursor: pointer; }
+.canvas-controls button:hover:not(:disabled) { background: #f1f5f9; }
+.canvas-controls button:disabled { color: #c0c7d2; cursor: default; }
+.canvas-controls .canvas-zoom-level { min-width: 44px; color: #475569; font-size: 10px; }
+
+@media (max-width: 720px) {
+    .canvas-toolbar { left: 8px; right: 8px; top: 8px; gap: 8px; flex-wrap: wrap; }
+    .canvas-toolbar-hint { font-size: 9px; }
 }
 
-.canvas-controls button {
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: #64748b;
-    font-size: 16px;
+.circuit-canvas.is-panning{cursor:grabbing}
+.circuit-canvas:not(.wire-mode-active){outline:0}
+.circuit-canvas:not(.is-panning){cursor:default}
+.canvas-wire-path{cursor:pointer;pointer-events:stroke;transition:stroke .12s ease,stroke-width .12s ease}
+.canvas-wire-path:hover{stroke-width:5;filter:drop-shadow(0 0 2px rgba(15,23,42,.3))}
+.canvas-wire-path.selected{stroke:#f59e0b!important;stroke-width:5.5;filter:drop-shadow(0 0 3px rgba(226,138,34,.25))}
+.circuit-canvas:has(.canvas-component-model:active){cursor:grabbing}
+
+/* In interact mode, let pointer events reach the component's own Wokwi control inside its shadow DOM. */
+.canvas-component-model.interact-target .canvas-pin-model {
+    opacity: 0 !important;
+    pointer-events: none;
+}
+.canvas-component-model.interact-target { cursor: pointer; }
+.canvas-component-model.interact-target .wokwi-native-model { pointer-events: auto; }
+
+/* Electrical graph feedback is part of circuit authoring only; it does not run simulation. */
+.canvas-pin-model.connected {
+    opacity: .88;
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+    box-shadow: 0 0 0 1px rgba(22,163,74,.12), 0 1px 3px rgba(15,23,42,.13);
+}
+.canvas-pin-model.connected:hover,
+.canvas-pin-model.connected.wire-enabled {
+    z-index: 16;
+    border-color: #15803d;
+    background: #bbf7d0;
+    color: #14532d;
+    transform: translate(-50%, -50%) scale(1.38);
+}
+.canvas-pin-model.connected.pending {
+    border-color: #fff;
+    background: #2563eb;
+    color: #fff;
+}
+.canvas-circuit-report {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    z-index: 21;
+    max-width: min(670px, calc(100% - 170px));
+    min-width: 300px;
+    border: 1px solid #dbe4ef;
+    border-radius: 10px;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 4px 18px rgba(15,23,42,.10);
+    color: #36465e;
+    font-size: 10px;
+    backdrop-filter: blur(10px);
+}
+.canvas-circuit-report-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 8px 7px 10px;
+}
+.canvas-circuit-report-stats,
+.canvas-circuit-report-actions,
+.canvas-circuit-report-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.canvas-circuit-report-stats { min-width: 0; flex-wrap: wrap; }
+.canvas-circuit-report-heading { font-weight: 750; color: #1f344f; white-space: nowrap; gap: 5px; }
+.canvas-circuit-report-heading svg { color: #16a34a; }
+.canvas-circuit-report-stats > span:not(.canvas-circuit-report-heading) { padding-left: 8px; border-left: 1px solid #e2e8f0; color: #718096; white-space: nowrap; }
+.canvas-circuit-report-stats .circuit-report-warning { color: #b45309 !important; font-weight: 700; }
+.canvas-circuit-report-actions { gap: 4px; flex-shrink: 0; }
+.canvas-circuit-report-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 25px;
+    padding: 0 7px;
+    border: 1px solid #e0e7ef;
+    border-radius: 6px;
+    background: #fff;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 650;
     cursor: pointer;
 }
-
-.canvas-controls button:hover {
-    background: #f1f5f9;
+.canvas-circuit-report-actions button:hover { border-color: #bcd0f4; background: #f8fbff; color: #1d4ed8; }
+.canvas-circuit-report-details {
+    width: min(540px, calc(100vw - 390px));
+    max-height: 245px;
+    overflow: auto;
+    border-top: 1px solid #e5ebf3;
+    padding: 9px 10px;
 }
-
-.canvas-controls span {
-    min-width: 48px;
-    color: #475569;
-    font-size: 11px;
-    text-align: center;
+.canvas-circuit-report-details-title { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 750; margin-bottom: 7px; color: #263850; }
+.canvas-circuit-report-details-title span { font-size: 9px; font-weight: 500; color: #8793a4; }
+.canvas-circuit-report-empty { margin: 0; color: #78869a; line-height: 1.6; }
+.canvas-circuit-net-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid #eef2f7; }
+.canvas-circuit-net-row > strong { color: #166534; background: #dcfce7; border-radius: 5px; padding: 3px 4px; text-align: center; align-self: start; }
+.canvas-circuit-net-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.canvas-circuit-net-row > div > span { color: #334155; overflow-wrap: anywhere; line-height: 1.5; }
+.canvas-circuit-net-row small { color: #8491a4; font-size: 9px; line-height: 1.4; }
+.canvas-circuit-report-footer { margin-top: 6px; padding-top: 7px; border-top: 1px solid #e5ebf3; color: #7a8799; line-height: 1.5; }
+@media (max-width: 980px) {
+    .canvas-circuit-report { left: 8px; bottom: 8px; max-width: calc(100% - 16px); min-width: 0; }
+    .canvas-circuit-report-bar { align-items: flex-start; flex-direction: column; }
+    .canvas-circuit-report-details { width: min(540px, calc(100vw - 120px)); }
 }

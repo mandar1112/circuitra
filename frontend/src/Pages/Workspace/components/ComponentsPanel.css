@@ -154,9 +154,9 @@
 .component-card {
     width: 100%;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
-    padding: 13px;
+    padding: 11px;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
     background: #ffffff;
@@ -172,15 +172,17 @@
 }
 
 .component-card-icon {
-    width: 38px;
-    height: 38px;
+    width: 82px;
+    height: 68px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    background: #eff6ff;
+    border: 1px solid #e4eaf2;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #f8fbff, #edf3fa);
     color: #2563eb;
+    overflow: hidden;
 }
 
 .component-card-info {
@@ -238,3 +240,231 @@
     color: #94a3b8;
     font-size: 12px;
 }
+
+
+.component-library-select {
+    width: 100%;
+    height: 40px;
+    margin-top: 10px;
+    padding: 0 10px;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #172033;
+    font-size: 13px;
+    outline: none;
+}
+
+.component-library-select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.component-card-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.component-card-artwork {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    overflow: visible;
+}
+
+.component-card-id {
+    margin-top: 5px;
+    color: #94a3b8;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.component-panel-status {
+    display: flex;
+    min-height: 100px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.component-panel-error {
+    margin: 10px 0;
+    padding: 10px;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+    background: #fff7f7;
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.component-loading-icon {
+    flex-shrink: 0;
+    animation: component-loading-spin 1s linear infinite;
+}
+
+.component-load-more {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 12px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.component-load-more:hover:not(:disabled) {
+    border-color: #93b4ef;
+    background: #f8fbff;
+}
+
+.component-load-more:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+@keyframes component-loading-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.components-panel-intro{display:flex;align-items:center;gap:10px;margin-bottom:15px;padding:12px;border:1px solid #dbe7fa;border-radius:10px;background:linear-gradient(135deg,#f5f9ff,#fff)}
+.components-panel-intro-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:8px;background:#e6efff;color:#2563eb}
+.components-panel-intro strong{display:block;color:#1f2c43;font-size:12px;font-weight:700}
+.components-panel-intro span{display:block;margin-top:3px;color:#78859a;font-size:10px;line-height:1.4}
+.component-card{cursor:grab;}
+.component-card.dragging{opacity:.42;border-color:#2563eb;background:#eff6ff}
+
+/* Wokwi-native component browser styling. */
+.component-library-mode {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin: 12px 0 14px;
+    padding: 4px;
+    border: 1px solid #e1e8f1;
+    border-radius: 10px;
+    background: #f4f7fb;
+}
+
+.component-library-mode button {
+    min-width: 0;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: #607089;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.component-library-mode button span {
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: #e7edf6;
+    color: #66758b;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.component-library-mode button:hover {
+    color: #1d4ed8;
+    background: #eef4ff;
+}
+
+.component-library-mode button.active {
+    border-color: #d4e2ff;
+    background: #fff;
+    color: #215eea;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+
+.component-library-mode button.active span {
+    background: #eaf1ff;
+    color: #215eea;
+}
+
+.essential-category-section {
+    margin-top: 20px;
+}
+
+.essential-category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.essential-category-chip {
+    padding: 7px 9px;
+    border: 1px solid #e1e8f1;
+    border-radius: 999px;
+    background: #fff;
+    color: #53647b;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.essential-category-chip:hover {
+    border-color: #b9cdfa;
+    background: #f7faff;
+    color: #2459c5;
+}
+
+.essential-category-chip.active {
+    border-color: #2563eb;
+    background: #eaf1ff;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.essential-component-card .component-card-icon {
+    background: linear-gradient(145deg, #fbfdff, #edf3fa);
+}
+
+.essential-component-card .component-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.essential-component-card .component-card-id {
+    margin-top: 6px;
+}
+
+
+/* Native Wokwi Elements previews are displayed directly in the component thumbnail. */
+.component-native-model-preview {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+}
+.component-native-model-preview > * { flex: 0 0 auto; }
+.component-card-icon.has-native-model { background: #fff; }
+.component-card-icon.has-native-model .wokwi-native-model { pointer-events: none; }

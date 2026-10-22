@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Cpu, Search } from 'lucide-react';
-import { componentLibrary } from '../../../data/componentLibrary';
+import { componentLibrary } from '../../data/componentLibrary';
 
 import './ComponentsPanel.css';
 
@@ -72,7 +72,7 @@ function ComponentsPanel({ onAddComponent }: ComponentsPanelProps) {
             onClick={() => setSearchQuery('')}
             title="Clear search"
           >
-            ×
+            x
           </button>
 
         )}
