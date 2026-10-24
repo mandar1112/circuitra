@@ -1,6 +1,6 @@
 # Wokwi model coverage
 
-Circuitra's active component browser is backed by the locally bundled `@wokwi/elements@1.9.2` package. The registry currently has 45 Wokwi model ID mappings, plus Circuitra's two custom breadboard sizes. This is not a claim that Wokwi Elements contains every part in the full Wokwi simulator catalogue. Only IDs listed here (plus the breadboards) are offered for new placements.
+Circuitra's active component browser is backed by the locally bundled `@wokwi/elements@1.9.2` package. The registry currently has 50 Wokwi model ID mappings, plus Circuitra's two custom breadboard sizes. This is not a claim that Wokwi Elements contains every part in the full Wokwi simulator catalogue. Only IDs listed here (plus the breadboards) are offered for new placements.
 
 | Circuitra ID | Local display name | Wokwi custom element |
 |---|---|---|
@@ -49,5 +49,11 @@ Circuitra's active component browser is backed by the locally bundled `@wokwi/el
 | `storage-microsd` | MicroSD Card | `wokwi-microsd-card` |
 | `rtc-ds1307` | DS1307 RTC Module | `wokwi-ds1307` |
 | `buzzer-active` | Active Buzzer | `wokwi-buzzer` |
+| `pushbutton-6mm` | 6 mm Push Button | `wokwi-pushbutton-6mm` |
+| `slide-potentiometer` | Slide Potentiometer | `wokwi-slide-potentiometer` |
+| `relay-module` | Relay Module | `wokwi-ks2e-m-dc5` |
+| `board-franzininho` | Franzininho Board | `wokwi-franzininho` |
+| `input-ir-remote` | IR Remote | `wokwi-ir-remote` |
 
 Unsupported components from older saves are retained only as inactive project records; the editor shows an unavailable placeholder and doesn't invent visual geometry or pin positions for them. To add a part, first verify that the exact custom element exists in the installed Wokwi Elements version, then define its stable circuit ID, local pin metadata, and any required pin aliases.
+

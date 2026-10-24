@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "description": "Initial human-reviewed regression prompts for Circuitra component selection. This is a starter set, not a statistically sufficient benchmark for a 99% claim. Expand with expected IDs reviewed by an electronics-domain reviewer.",
+  "cases": [
+    {"id":"board-esp32-explicit","query":"Build an ESP32 project that reads an ultrasonic distance sensor","expectedComponentIds":["board-esp32-devkit","sensor-hc-sr04"]},
+    {"id":"board-uno-explicit","query":"Use Arduino Uno to blink an LED safely","expectedComponentIds":["board-arduino-uno","led","resistor"]},
+    {"id":"temperature-humidity","query":"Measure room temperature and humidity and show the readings on a display","expectedComponentIds":["sensor-dht22","display-oled-i2c"]},
+    {"id":"motion-alarm","query":"Detect human motion and trigger an audible alarm","expectedComponentIds":["sensor-pir","buzzer-active"]},
+    {"id":"light-activated-led","query":"Turn on an LED when the room becomes dark using a light sensor","expectedComponentIds":["sensor-photoresistor","led","resistor"]},
+    {"id":"parking-system","query":"Make a smart parking sensor with distance detection, a warning buzzer and an LED, based on ESP32","expectedComponentIds":["board-esp32-devkit","sensor-hc-sr04","buzzer-active","led","resistor"]},
+    {"id":"wireless-controller","query":"Create a Wi-Fi controlled IoT device using ESP32","expectedComponentIds":["board-esp32-devkit"]},
+    {"id":"oled-display","query":"Show sensor data on a small I2C OLED display","expectedComponentIds":["display-oled-i2c"]},
+    {"id":"lcd-display","query":"Display a counter on an LCD 16x2 character screen","expectedComponentIds":["display-lcd-1602"]},
+    {"id":"servo-door","query":"Use a micro servo to open and close a small model door from a button","expectedComponentIds":["servo-micro","push-button"]},
+    {"id":"button-input","query":"Create a simple push-button input for a microcontroller","expectedComponentIds":["push-button"]},
+    {"id":"adjustable-voltage","query":"Use a potentiometer to make an adjustable analog input","expectedComponentIds":["potentiometer"]},
+    {"id":"temperature-thermistor","query":"Read temperature from an NTC thermistor","expectedComponentIds":["sensor-ntc-temperature"]},
+    {"id":"rgb-indicator","query":"Make a three-colour RGB LED status indicator","expectedComponentIds":["rgb-led","resistor"]},
+    {"id":"relay-switch","query":"Use a relay module as a low-voltage electronically controlled switch","expectedComponentIds":["relay-module"]},
+    {"id":"dc-motor","query":"Control a small DC motor from a microcontroller without driving it directly from GPIO","expectedComponentIds":["motor-dc","mosfet-n-channel"]},
+    {"id":"power-regulator","query":"Build a 5V regulated power section from a higher DC input","expectedComponentIds":["power-regulator-7805","capacitor"]},
+    {"id":"analog-light","query":"Measure ambient light levels with a photoresistor and analog input","expectedComponentIds":["sensor-photoresistor","resistor"]},
+    {"id":"breadboard-prototype","query":"I want a solderless breadboard for a small electronic prototype","expectedComponentIds":["breadboard-half"]},
+    {"id":"pico-controller","query":"Use a Raspberry Pi Pico RP2040 board for a sensor experiment","expectedComponentIds":["board-raspberry-pi-pico"]}
+  ]
+}

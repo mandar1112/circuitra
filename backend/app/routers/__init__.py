@@ -1,1 +1,1 @@
-"""HTTP route modules for the Circuitra API."""
+"""HTTP route modules."""

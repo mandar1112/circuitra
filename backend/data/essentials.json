@@ -1,0 +1,2272 @@
+{
+  "schemaVersion": 1,
+  "source": "Circuitra componentLibrary.ts from current frontend source",
+  "count": 32,
+  "components": [
+    {
+      "id": "resistor",
+      "version": "1.0.0",
+      "name": "Resistor",
+      "category": "Passive",
+      "referencePrefix": "R",
+      "description": "A passive component used to limit current and divide voltage.",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "Pin 1",
+          "electricalType": "passive"
+        },
+        {
+          "id": "pin-2",
+          "number": "2",
+          "name": "Pin 2",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [
+        {
+          "id": "resistance",
+          "name": "Resistance",
+          "type": "quantity",
+          "defaultValue": "1000",
+          "editable": true,
+          "unit": "Ω"
+        },
+        {
+          "id": "tolerance",
+          "name": "Tolerance",
+          "type": "percentage",
+          "defaultValue": "5",
+          "editable": true,
+          "unit": "%"
+        },
+        {
+          "id": "power-rating",
+          "name": "Power Rating",
+          "type": "quantity",
+          "defaultValue": "0.25",
+          "editable": true,
+          "unit": "W"
+        },
+        {
+          "id": "package",
+          "name": "Package",
+          "type": "select",
+          "defaultValue": "Through Hole",
+          "editable": true,
+          "options": [
+            {
+              "label": "Through Hole",
+              "value": "Through Hole"
+            },
+            {
+              "label": "SMD 0805",
+              "value": "SMD 0805"
+            },
+            {
+              "label": "SMD 0603",
+              "value": "SMD 0603"
+            }
+          ]
+        }
+      ],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": "resistor",
+        "supported": true
+      },
+      "provenance": {
+        "source": "Circuitra Starter Library",
+        "sourceUrl": "",
+        "license": "Internal starter data",
+        "modified": true
+      }
+    },
+    {
+      "id": "led",
+      "version": "1.0.0",
+      "name": "LED",
+      "category": "Actuators",
+      "referencePrefix": "L",
+      "description": "A light-emitting diode used as an electronic indicator or light source.",
+      "pins": [
+        {
+          "id": "anode",
+          "number": "A",
+          "name": "Anode",
+          "electricalType": "digital"
+        },
+        {
+          "id": "cathode",
+          "number": "K",
+          "name": "Cathode",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [
+        {
+          "id": "color",
+          "name": "Color",
+          "type": "select",
+          "defaultValue": "Red",
+          "editable": true,
+          "options": [
+            {
+              "label": "Red",
+              "value": "Red"
+            },
+            {
+              "label": "Green",
+              "value": "Green"
+            },
+            {
+              "label": "Blue",
+              "value": "Blue"
+            },
+            {
+              "label": "Yellow",
+              "value": "Yellow"
+            },
+            {
+              "label": "White",
+              "value": "White"
+            }
+          ]
+        },
+        {
+          "id": "forward-voltage",
+          "name": "Forward Voltage",
+          "type": "quantity",
+          "defaultValue": "2",
+          "editable": true,
+          "unit": "V"
+        },
+        {
+          "id": "forward-current",
+          "name": "Forward Current",
+          "type": "quantity",
+          "defaultValue": "20",
+          "editable": true,
+          "unit": "mA"
+        }
+      ],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": "led",
+        "supported": true
+      },
+      "provenance": {
+        "source": "Circuitra Starter Library",
+        "sourceUrl": "",
+        "license": "Internal starter data",
+        "modified": true
+      }
+    },
+    {
+      "id": "push-button",
+      "version": "1.0.0",
+      "name": "Push Button",
+      "category": "Passive",
+      "referencePrefix": "PB",
+      "description": "A momentary switch used to provide user input to an electronic circuit.",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "Pin 1",
+          "electricalType": "digital"
+        },
+        {
+          "id": "pin-2",
+          "number": "2",
+          "name": "Pin 2",
+          "electricalType": "digital"
+        },
+        {
+          "id": "pin-1b",
+          "number": "1B",
+          "name": "Pin 1 (second leg)",
+          "electricalType": "digital"
+        },
+        {
+          "id": "pin-2b",
+          "number": "2B",
+          "name": "Pin 2 (second leg)",
+          "electricalType": "digital"
+        }
+      ],
+      "internalPinGroups": [
+        [
+          "pin-1",
+          "pin-1b"
+        ],
+        [
+          "pin-2",
+          "pin-2b"
+        ]
+      ],
+      "properties": [
+        {
+          "id": "normally",
+          "name": "Default State",
+          "type": "select",
+          "defaultValue": "Open",
+          "editable": true,
+          "options": [
+            {
+              "label": "Open",
+              "value": "Open"
+            },
+            {
+              "label": "Closed",
+              "value": "Closed"
+            }
+          ]
+        }
+      ],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": "push-button",
+        "supported": true
+      },
+      "provenance": {
+        "source": "Circuitra Starter Library",
+        "sourceUrl": "",
+        "license": "Internal starter data",
+        "modified": true
+      }
+    },
+    {
+      "id": "capacitor",
+      "version": "1.0.0",
+      "name": "Capacitor",
+      "category": "Passive",
+      "referencePrefix": "C",
+      "description": "A passive component used to store electrical charge and filter signals.",
+      "pins": [
+        {
+          "id": "positive",
+          "number": "1",
+          "name": "Positive",
+          "electricalType": "passive"
+        },
+        {
+          "id": "negative",
+          "number": "2",
+          "name": "Negative",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [
+        {
+          "id": "capacitance",
+          "name": "Capacitance",
+          "type": "quantity",
+          "defaultValue": "100",
+          "editable": true,
+          "unit": "µF"
+        },
+        {
+          "id": "voltage-rating",
+          "name": "Voltage Rating",
+          "type": "quantity",
+          "defaultValue": "16",
+          "editable": true,
+          "unit": "V"
+        },
+        {
+          "id": "type",
+          "name": "Type",
+          "type": "select",
+          "defaultValue": "Electrolytic",
+          "editable": true,
+          "options": [
+            {
+              "label": "Electrolytic",
+              "value": "Electrolytic"
+            },
+            {
+              "label": "Ceramic",
+              "value": "Ceramic"
+            },
+            {
+              "label": "Film",
+              "value": "Film"
+            }
+          ]
+        }
+      ],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": "capacitor",
+        "supported": true
+      },
+      "provenance": {
+        "source": "Circuitra Starter Library",
+        "sourceUrl": "",
+        "license": "Internal starter data",
+        "modified": true
+      }
+    },
+    {
+      "id": "board-arduino-uno",
+      "version": "1.0.0",
+      "name": "Arduino Uno R3",
+      "category": "Boards",
+      "referencePrefix": "U",
+      "description": "ATmega328P development board for beginner projects.",
+      "pins": [
+        {
+          "id": "D0",
+          "number": "1",
+          "name": "D0",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D1",
+          "number": "2",
+          "name": "D1",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D2",
+          "number": "3",
+          "name": "D2",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D3",
+          "number": "4",
+          "name": "D3",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D4",
+          "number": "5",
+          "name": "D4",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D5",
+          "number": "6",
+          "name": "D5",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D6",
+          "number": "7",
+          "name": "D6",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D7",
+          "number": "8",
+          "name": "D7",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D8",
+          "number": "9",
+          "name": "D8",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D9",
+          "number": "10",
+          "name": "D9",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D10",
+          "number": "11",
+          "name": "D10",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D11",
+          "number": "12",
+          "name": "D11",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D12",
+          "number": "13",
+          "name": "D12",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "D13",
+          "number": "14",
+          "name": "D13",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A0",
+          "number": "15",
+          "name": "A0",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A1",
+          "number": "16",
+          "name": "A1",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A2",
+          "number": "17",
+          "name": "A2",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A3",
+          "number": "18",
+          "name": "A3",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A4",
+          "number": "19",
+          "name": "A4",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A5",
+          "number": "20",
+          "name": "A5",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "3V3",
+          "number": "21",
+          "name": "3.3V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "5V",
+          "number": "22",
+          "name": "5V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "VIN",
+          "number": "23",
+          "name": "VIN",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "24",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "IOREF",
+          "number": "25",
+          "name": "IOREF",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "RESET",
+          "number": "26",
+          "name": "RESET",
+          "electricalType": "input"
+        },
+        {
+          "id": "AREF",
+          "number": "27",
+          "name": "AREF",
+          "electricalType": "input"
+        },
+        {
+          "id": "GND2",
+          "number": "28",
+          "name": "GND (second pad)",
+          "electricalType": "ground"
+        },
+        {
+          "id": "GND3",
+          "number": "29",
+          "name": "GND (third pad)",
+          "electricalType": "ground"
+        },
+        {
+          "id": "A4.2",
+          "number": "30",
+          "name": "A4 (second pad)",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "A5.2",
+          "number": "31",
+          "name": "A5 (second pad)",
+          "electricalType": "bidirectional"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      },
+      "internalPinGroups": [
+        [
+          "GND",
+          "GND2",
+          "GND3"
+        ],
+        [
+          "A4",
+          "A4.2"
+        ],
+        [
+          "A5",
+          "A5.2"
+        ]
+      ]
+    },
+    {
+      "id": "board-esp32-devkit",
+      "version": "1.0.0",
+      "name": "ESP32 DevKit",
+      "category": "Boards",
+      "referencePrefix": "U",
+      "description": "Wi-Fi and Bluetooth development board; verify pin restrictions for your exact board.",
+      "pins": [
+        {
+          "id": "GPIO0",
+          "number": "1",
+          "name": "GPIO0",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO1",
+          "number": "2",
+          "name": "GPIO1",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO2",
+          "number": "3",
+          "name": "GPIO2",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO3",
+          "number": "4",
+          "name": "GPIO3",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO4",
+          "number": "5",
+          "name": "GPIO4",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO5",
+          "number": "6",
+          "name": "GPIO5",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO12",
+          "number": "7",
+          "name": "GPIO12",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO13",
+          "number": "8",
+          "name": "GPIO13",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO14",
+          "number": "9",
+          "name": "GPIO14",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO15",
+          "number": "10",
+          "name": "GPIO15",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO16",
+          "number": "11",
+          "name": "GPIO16",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO17",
+          "number": "12",
+          "name": "GPIO17",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO18",
+          "number": "13",
+          "name": "GPIO18",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO19",
+          "number": "14",
+          "name": "GPIO19",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO21",
+          "number": "15",
+          "name": "GPIO21",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO22",
+          "number": "16",
+          "name": "GPIO22",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO23",
+          "number": "17",
+          "name": "GPIO23",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO25",
+          "number": "18",
+          "name": "GPIO25",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO26",
+          "number": "19",
+          "name": "GPIO26",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO27",
+          "number": "20",
+          "name": "GPIO27",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO32",
+          "number": "21",
+          "name": "GPIO32",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO33",
+          "number": "22",
+          "name": "GPIO33",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO34",
+          "number": "23",
+          "name": "GPIO34",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO35",
+          "number": "24",
+          "name": "GPIO35",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO36",
+          "number": "25",
+          "name": "GPIO36",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GPIO39",
+          "number": "26",
+          "name": "GPIO39",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "EN",
+          "number": "27",
+          "name": "EN",
+          "electricalType": "input"
+        },
+        {
+          "id": "3V3",
+          "number": "28",
+          "name": "3.3V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "5V",
+          "number": "29",
+          "name": "5V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "VIN",
+          "number": "30",
+          "name": "VIN",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "31",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "GND2",
+          "number": "32",
+          "name": "GND (second pad)",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      },
+      "internalPinGroups": [
+        [
+          "GND",
+          "GND2"
+        ]
+      ]
+    },
+    {
+      "id": "board-raspberry-pi-pico",
+      "version": "1.0.0",
+      "name": "Raspberry Pi Pico",
+      "category": "Boards",
+      "referencePrefix": "U",
+      "description": "RP2040 development board with GPIO and ADC pins.",
+      "pins": [
+        {
+          "id": "GP0",
+          "number": "1",
+          "name": "GP0",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP1",
+          "number": "2",
+          "name": "GP1",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP2",
+          "number": "3",
+          "name": "GP2",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP3",
+          "number": "4",
+          "name": "GP3",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP4",
+          "number": "5",
+          "name": "GP4",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP5",
+          "number": "6",
+          "name": "GP5",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP6",
+          "number": "7",
+          "name": "GP6",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP7",
+          "number": "8",
+          "name": "GP7",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP8",
+          "number": "9",
+          "name": "GP8",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP9",
+          "number": "10",
+          "name": "GP9",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP10",
+          "number": "11",
+          "name": "GP10",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP11",
+          "number": "12",
+          "name": "GP11",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP12",
+          "number": "13",
+          "name": "GP12",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP13",
+          "number": "14",
+          "name": "GP13",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP14",
+          "number": "15",
+          "name": "GP14",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "GP15",
+          "number": "16",
+          "name": "GP15",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "3V3",
+          "number": "17",
+          "name": "3.3V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "5V",
+          "number": "18",
+          "name": "5V",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "VIN",
+          "number": "19",
+          "name": "VIN",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "20",
+          "name": "GND",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "breadboard-half",
+      "version": "1.0.0",
+      "name": "Half-size Breadboard",
+      "category": "Other",
+      "referencePrefix": "BB",
+      "description": "30-row solderless breadboard with individually selectable terminal holes and split power rails.",
+      "pins": [],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "breadboard-full",
+      "version": "1.0.0",
+      "name": "Full-size Breadboard",
+      "category": "Other",
+      "referencePrefix": "BB",
+      "description": "60-row solderless breadboard with individually selectable terminal holes and split power rails.",
+      "pins": [],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "potentiometer",
+      "version": "1.0.0",
+      "name": "Potentiometer",
+      "category": "Passive",
+      "referencePrefix": "RV",
+      "description": "Adjustable three-terminal resistor.",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "End 1",
+          "electricalType": "passive"
+        },
+        {
+          "id": "wiper",
+          "number": "2",
+          "name": "Wiper",
+          "electricalType": "passive"
+        },
+        {
+          "id": "pin-3",
+          "number": "3",
+          "name": "End 2",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "electrolytic-capacitor",
+      "version": "1.0.0",
+      "name": "Electrolytic Capacitor",
+      "category": "Passive",
+      "referencePrefix": "C",
+      "description": "Polarized capacitor for smoothing and bulk energy storage.",
+      "pins": [
+        {
+          "id": "positive",
+          "number": "1",
+          "name": "Positive (+)",
+          "electricalType": "passive"
+        },
+        {
+          "id": "negative",
+          "number": "2",
+          "name": "Negative (−)",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "diode-rectifier",
+      "version": "1.0.0",
+      "name": "Rectifier Diode",
+      "category": "Passive",
+      "referencePrefix": "D",
+      "description": "Allows current primarily in one direction.",
+      "pins": [
+        {
+          "id": "anode",
+          "number": "1",
+          "name": "Anode",
+          "electricalType": "passive"
+        },
+        {
+          "id": "cathode",
+          "number": "2",
+          "name": "Cathode",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "rgb-led",
+      "version": "1.0.0",
+      "name": "RGB LED",
+      "category": "Actuators",
+      "referencePrefix": "LED",
+      "description": "Red, green and blue LEDs in one package with a common pin.",
+      "pins": [
+        {
+          "id": "red",
+          "number": "1",
+          "name": "Red",
+          "electricalType": "passive"
+        },
+        {
+          "id": "common",
+          "number": "2",
+          "name": "Common",
+          "electricalType": "passive"
+        },
+        {
+          "id": "green",
+          "number": "3",
+          "name": "Green",
+          "electricalType": "passive"
+        },
+        {
+          "id": "blue",
+          "number": "4",
+          "name": "Blue",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "slide-switch",
+      "version": "1.0.0",
+      "name": "Slide Switch",
+      "category": "Other",
+      "referencePrefix": "SW",
+      "description": "Three-contact slide switch.",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "Contact 1",
+          "electricalType": "passive"
+        },
+        {
+          "id": "pin-2",
+          "number": "2",
+          "name": "Common contact",
+          "electricalType": "passive"
+        },
+        {
+          "id": "pin-3",
+          "number": "3",
+          "name": "Contact 3",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "sensor-photoresistor",
+      "version": "1.0.0",
+      "name": "Photoresistor Module",
+      "category": "Sensors",
+      "referencePrefix": "U",
+      "description": "Light-dependent photoresistor module with VCC, GND, digital output (DO), and analog output (AO). Verify the exact module board and output behavior.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "VCC",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "GND",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "DO",
+          "number": "DO",
+          "name": "Digital output",
+          "electricalType": "output"
+        },
+        {
+          "id": "AO",
+          "number": "AO",
+          "name": "Analog output",
+          "electricalType": "output"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "sensor-ntc-temperature",
+      "version": "1.0.0",
+      "name": "NTC Temperature Sensor Module",
+      "category": "Sensors",
+      "referencePrefix": "U",
+      "description": "NTC temperature sensing module with VCC, GND, and analog OUT. Confirm the exact module voltage and signal range.",
+      "pins": [
+        {
+          "id": "GND",
+          "number": "GND",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "VCC",
+          "number": "VCC",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "OUT",
+          "number": "OUT",
+          "name": "Analog output",
+          "electricalType": "output"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "sensor-hc-sr04",
+      "version": "1.0.0",
+      "name": "HC-SR04 Ultrasonic Sensor",
+      "category": "Sensors",
+      "referencePrefix": "US",
+      "description": "Measures distance using ultrasonic pulses.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "TRIG",
+          "number": "2",
+          "name": "TRIG",
+          "electricalType": "input"
+        },
+        {
+          "id": "ECHO",
+          "number": "3",
+          "name": "ECHO",
+          "electricalType": "output"
+        },
+        {
+          "id": "GND",
+          "number": "4",
+          "name": "GND",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "sensor-dht22",
+      "version": "1.0.0",
+      "name": "DHT22 Temperature & Humidity",
+      "category": "Sensors",
+      "referencePrefix": "U",
+      "description": "Digital temperature and humidity sensor module.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "DATA",
+          "number": "2",
+          "name": "DATA",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "NC",
+          "number": "3",
+          "name": "Not connected (NC)",
+          "electricalType": "no-connect"
+        },
+        {
+          "id": "GND",
+          "number": "4",
+          "name": "GND",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "sensor-pir",
+      "version": "1.0.0",
+      "name": "PIR Motion Sensor",
+      "category": "Sensors",
+      "referencePrefix": "U",
+      "description": "Detects motion of people and warm objects.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "OUT",
+          "number": "2",
+          "name": "OUT",
+          "electricalType": "output"
+        },
+        {
+          "id": "GND",
+          "number": "3",
+          "name": "GND",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "servo-micro",
+      "version": "1.0.0",
+      "name": "Micro Servo Motor",
+      "category": "Actuators",
+      "referencePrefix": "M",
+      "description": "Three-wire position-controlled servo; check its current requirements.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "V+",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "SIGNAL",
+          "number": "2",
+          "name": "Signal",
+          "electricalType": "input"
+        },
+        {
+          "id": "GND",
+          "number": "3",
+          "name": "GND",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "motor-dc",
+      "version": "1.0.0",
+      "name": "DC Motor",
+      "category": "Actuators",
+      "referencePrefix": "M",
+      "description": "Use a suitable motor driver rather than powering directly from a GPIO.",
+      "pins": [
+        {
+          "id": "terminal-1",
+          "number": "1",
+          "name": "Terminal 1",
+          "electricalType": "passive"
+        },
+        {
+          "id": "terminal-2",
+          "number": "2",
+          "name": "Terminal 2",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "buzzer-active",
+      "version": "1.0.0",
+      "name": "Active Buzzer",
+      "category": "Actuators",
+      "referencePrefix": "BZ",
+      "description": "Produces a tone when powered; verify voltage and current requirements.",
+      "pins": [
+        {
+          "id": "positive",
+          "number": "1",
+          "name": "Positive (+)",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "negative",
+          "number": "2",
+          "name": "Negative (−)",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "relay-module",
+      "version": "1.0.0",
+      "name": "Relay Module",
+      "category": "Actuators",
+      "referencePrefix": "K",
+      "description": "Electrically controlled switch; module voltage and isolation vary.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "IN",
+          "number": "2",
+          "name": "IN",
+          "electricalType": "input"
+        },
+        {
+          "id": "GND",
+          "number": "3",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "COM",
+          "number": "4",
+          "name": "COM",
+          "electricalType": "passive"
+        },
+        {
+          "id": "NO",
+          "number": "5",
+          "name": "NO",
+          "electricalType": "passive"
+        },
+        {
+          "id": "NC",
+          "number": "6",
+          "name": "NC",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "display-lcd-1602",
+      "version": "1.0.0",
+      "name": "LCD 16×2 Display",
+      "category": "Displays",
+      "referencePrefix": "DS",
+      "description": "HD44780-style 16-pin character display. Check exact module/backlight pinout before wiring.",
+      "pins": [
+        {
+          "id": "VSS",
+          "number": "1",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "VDD",
+          "number": "2",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "V0",
+          "number": "3",
+          "name": "Contrast",
+          "electricalType": "input"
+        },
+        {
+          "id": "RS",
+          "number": "4",
+          "name": "RS",
+          "electricalType": "input"
+        },
+        {
+          "id": "RW",
+          "number": "5",
+          "name": "Read/Write",
+          "electricalType": "input"
+        },
+        {
+          "id": "E",
+          "number": "6",
+          "name": "Enable",
+          "electricalType": "input"
+        },
+        {
+          "id": "D0",
+          "number": "7",
+          "name": "D0",
+          "electricalType": "input"
+        },
+        {
+          "id": "D1",
+          "number": "8",
+          "name": "D1",
+          "electricalType": "input"
+        },
+        {
+          "id": "D2",
+          "number": "9",
+          "name": "D2",
+          "electricalType": "input"
+        },
+        {
+          "id": "D3",
+          "number": "10",
+          "name": "D3",
+          "electricalType": "input"
+        },
+        {
+          "id": "D4",
+          "number": "11",
+          "name": "D4",
+          "electricalType": "input"
+        },
+        {
+          "id": "D5",
+          "number": "12",
+          "name": "D5",
+          "electricalType": "input"
+        },
+        {
+          "id": "D6",
+          "number": "13",
+          "name": "D6",
+          "electricalType": "input"
+        },
+        {
+          "id": "D7",
+          "number": "14",
+          "name": "D7",
+          "electricalType": "input"
+        },
+        {
+          "id": "A",
+          "number": "15",
+          "name": "Backlight anode",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "K",
+          "number": "16",
+          "name": "Backlight cathode",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "display-oled-i2c",
+      "version": "1.0.0",
+      "name": "I²C OLED Display",
+      "category": "Displays",
+      "referencePrefix": "DS",
+      "description": "Small I²C OLED module, commonly using SDA and SCL.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "VCC",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "2",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "SCL",
+          "number": "3",
+          "name": "SCL",
+          "electricalType": "bidirectional"
+        },
+        {
+          "id": "SDA",
+          "number": "4",
+          "name": "SDA",
+          "electricalType": "bidirectional"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "display-seven-segment",
+      "version": "1.0.0",
+      "name": "7-Segment Display",
+      "category": "Displays",
+      "referencePrefix": "DS",
+      "description": "Single-digit seven-segment display with decimal point and two common pins.",
+      "pins": [
+        {
+          "id": "A",
+          "number": "1",
+          "name": "Segment A",
+          "electricalType": "input"
+        },
+        {
+          "id": "B",
+          "number": "2",
+          "name": "Segment B",
+          "electricalType": "input"
+        },
+        {
+          "id": "C",
+          "number": "3",
+          "name": "Segment C",
+          "electricalType": "input"
+        },
+        {
+          "id": "D",
+          "number": "4",
+          "name": "Segment D",
+          "electricalType": "input"
+        },
+        {
+          "id": "E",
+          "number": "5",
+          "name": "Segment E",
+          "electricalType": "input"
+        },
+        {
+          "id": "F",
+          "number": "6",
+          "name": "Segment F",
+          "electricalType": "input"
+        },
+        {
+          "id": "G",
+          "number": "7",
+          "name": "Segment G",
+          "electricalType": "input"
+        },
+        {
+          "id": "DP",
+          "number": "8",
+          "name": "Decimal point",
+          "electricalType": "input"
+        },
+        {
+          "id": "COM",
+          "number": "9",
+          "name": "Common 1",
+          "electricalType": "passive"
+        },
+        {
+          "id": "COM2",
+          "number": "10",
+          "name": "Common 2",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "battery-9v",
+      "version": "1.0.0",
+      "name": "9V Battery",
+      "category": "Power",
+      "referencePrefix": "BT",
+      "description": "Battery source; verify regulator and input limits before connecting to a board.",
+      "pins": [
+        {
+          "id": "positive",
+          "number": "1",
+          "name": "Positive (+)",
+          "electricalType": "power-output"
+        },
+        {
+          "id": "negative",
+          "number": "2",
+          "name": "Negative (−)",
+          "electricalType": "ground"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "power-regulator-7805",
+      "version": "1.0.0",
+      "name": "5V Voltage Regulator",
+      "category": "Power",
+      "referencePrefix": "U",
+      "description": "Linear regulator; verify input range and heat dissipation.",
+      "pins": [
+        {
+          "id": "VIN",
+          "number": "1",
+          "name": "Input",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "GND",
+          "number": "2",
+          "name": "GND",
+          "electricalType": "ground"
+        },
+        {
+          "id": "VOUT",
+          "number": "3",
+          "name": "5V Output",
+          "electricalType": "power-output"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "transistor-npn",
+      "version": "1.0.0",
+      "name": "NPN Transistor",
+      "category": "Other",
+      "referencePrefix": "Q",
+      "description": "General-purpose transistor for switching and amplification.",
+      "pins": [
+        {
+          "id": "B",
+          "number": "1",
+          "name": "Base",
+          "electricalType": "input"
+        },
+        {
+          "id": "C",
+          "number": "2",
+          "name": "Collector",
+          "electricalType": "passive"
+        },
+        {
+          "id": "E",
+          "number": "3",
+          "name": "Emitter",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "mosfet-n-channel",
+      "version": "1.0.0",
+      "name": "N-Channel MOSFET",
+      "category": "Other",
+      "referencePrefix": "Q",
+      "description": "Voltage-controlled switch; choose a logic-level part suitable for the load.",
+      "pins": [
+        {
+          "id": "G",
+          "number": "1",
+          "name": "Gate",
+          "electricalType": "input"
+        },
+        {
+          "id": "D",
+          "number": "2",
+          "name": "Drain",
+          "electricalType": "passive"
+        },
+        {
+          "id": "S",
+          "number": "3",
+          "name": "Source",
+          "electricalType": "passive"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "ic-op-amp",
+      "version": "1.0.0",
+      "name": "Operational Amplifier",
+      "category": "Other",
+      "referencePrefix": "U",
+      "description": "Generic op-amp block; actual pinout depends on the selected device.",
+      "pins": [
+        {
+          "id": "VCC",
+          "number": "1",
+          "name": "Positive Supply",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "VEE",
+          "number": "2",
+          "name": "Negative Supply",
+          "electricalType": "power-input"
+        },
+        {
+          "id": "IN+",
+          "number": "3",
+          "name": "Non-inverting Input",
+          "electricalType": "input"
+        },
+        {
+          "id": "IN-",
+          "number": "4",
+          "name": "Inverting Input",
+          "electricalType": "input"
+        },
+        {
+          "id": "OUT",
+          "number": "5",
+          "name": "Output",
+          "electricalType": "output"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    },
+    {
+      "id": "connector-4pin",
+      "version": "1.0.0",
+      "name": "4-Pin Connector",
+      "category": "Communication",
+      "referencePrefix": "J",
+      "description": "Generic four-pin header for module and off-board connections.",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "Pin 1",
+          "electricalType": "unspecified"
+        },
+        {
+          "id": "pin-2",
+          "number": "2",
+          "name": "Pin 2",
+          "electricalType": "unspecified"
+        },
+        {
+          "id": "pin-3",
+          "number": "3",
+          "name": "Pin 3",
+          "electricalType": "unspecified"
+        },
+        {
+          "id": "pin-4",
+          "number": "4",
+          "name": "Pin 4",
+          "electricalType": "unspecified"
+        }
+      ],
+      "properties": [],
+      "assets": {
+        "symbol": null,
+        "footprint": null,
+        "model3D": null
+      },
+      "compatibility": {
+        "boards": [],
+        "frameworks": []
+      },
+      "simulation": {
+        "model": null,
+        "supported": false
+      },
+      "provenance": {
+        "source": "Circuitra Essentials",
+        "sourceUrl": "",
+        "license": "Original Circuitra metadata and artwork; verify datasheets before hardware use",
+        "modified": true
+      }
+    }
+  ]
+}

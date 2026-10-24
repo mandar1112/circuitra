@@ -1,7 +1,6 @@
-$ErrorActionPreference = "Stop"
-
-if (-not (Test-Path ".venv\Scripts\python.exe")) {
-    Write-Error "Virtual environment not found. Create it first with: py -3.12 -m venv .venv"
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+if (-not (Test-Path '.venv\Scripts\python.exe')) {
+    throw 'Virtual environment missing. Run: py -3.12 -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt'
 }
-
-& ".\.venv\Scripts\python.exe" -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+& '.\.venv\Scripts\python.exe' -m app

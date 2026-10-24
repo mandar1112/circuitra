@@ -91,7 +91,19 @@ function App() {
     const [projectName, setProjectName] = useState('Untitled Project');
     const [projectFilePath, setProjectFilePath] = useState<string | null>(null);
 
-    const handleNewProject = () => {
+    const handleNewProject = async () => {
+        // Clear the native save-path capability when the user starts a new project.
+        // A fresh project must never inherit the previously opened project's path.
+        if (window.circuitra) {
+            try {
+                await window.circuitra.resetProjectPath();
+            } catch (error) {
+                console.error('Failed to reset the active project path:', error);
+                window.alert(error instanceof Error ? error.message : 'Unable to start a new project safely.');
+                return;
+            }
+        }
+
         setWorkspace(createEmptyWorkspace());
         setProjectName('Untitled Project');
         setProjectFilePath(null);

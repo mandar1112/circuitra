@@ -1,11 +1,11 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Code2, Cpu, FlaskConical, Folder, Home, Play, Save, Sparkles, Terminal, Wrench } from 'lucide-react';
 
 import type { CircuitWireEndpoint, WorkspaceState } from '../../types/workspace';
 import type { ComponentDefinition } from '../../types/component';
 import { componentLibrary } from '../../data/componentLibrary';
-import { getWokwiModelSpec } from '../../components/circuit/WokwiModel';
+import { hasComponentModel } from '../../components/circuit/WokwiModel';
 import { workspaceTools } from '../../types/workspaceTools';
 
 import CircuitCanvas from '../../components/circuit/CircuitCanvas';
@@ -67,11 +67,7 @@ function normalizeEssentialDefinition(component: ComponentDefinition): ResolvedC
 }
 
 function resolveComponentDefinition(componentId: string): ResolvedComponentDefinition | null {
-    // The active library is Wokwi Elements plus Circuitra's 2D breadboard only.
-    // Keep legacy definitions available to reopen older projects, but do not allow
-    // them to be newly placed or selected by an AI plan until a native visual exists.
-    const isCircuitraBreadboard = componentId === 'breadboard-half' || componentId === 'breadboard-full';
-    if (!getWokwiModelSpec(componentId) && !isCircuitraBreadboard) return null;
+    if (!hasComponentModel(componentId)) return null;
     const component = componentLibrary.find((item) => item.id === componentId);
     if (!component) return null;
     return normalizeEssentialDefinition(component);
@@ -89,10 +85,19 @@ const toolIcons = {
 
 function WorkspacePage({ workspace, onWorkspaceChange, onBackToHome, projectName, onSaveProject }: WorkspacePageProps) {
     const [panelWidth, setPanelWidth] = useState(380);
+    const [connectedEndpointKeys, setConnectedEndpointKeys] = useState<Set<string>>(() => new Set());
+    const handleConnectedEndpointsChange = useCallback((endpointKeys: string[]) => {
+        setConnectedEndpointKeys((current) => {
+            if (current.size === endpointKeys.length && endpointKeys.every((key) => current.has(key))) return current;
+            return new Set(endpointKeys);
+        });
+    }, []);
     const [isResizingPanel, setIsResizingPanel] = useState(false);
 
     const workspaceRef = useRef(workspace);
-    workspaceRef.current = workspace;
+    useEffect(() => {
+        workspaceRef.current = workspace;
+    }, [workspace]);
     const editorMode = '2d' as const;
 
     useEffect(() => {
@@ -258,6 +263,13 @@ function WorkspacePage({ workspace, onWorkspaceChange, onBackToHome, projectName
         });
     };
 
+    const handleUpdateWireColor = (wireId: string, color: string) => {
+        onWorkspaceChange({
+            ...workspace,
+            wires: (workspace.wires ?? []).map((wire) => (wire.id === wireId ? { ...wire, color } : wire)),
+        });
+    };
+
     const handleDeleteWire = (wireId: string) => {
         onWorkspaceChange({ ...workspace, wires: (workspace.wires ?? []).filter((wire) => wire.id !== wireId) });
     };
@@ -338,7 +350,7 @@ function WorkspacePage({ workspace, onWorkspaceChange, onBackToHome, projectName
         }
 
         if (workspace.activeTool === 'ai') {
-            return <AIEngineeringPanel />;
+            return <AIEngineeringPanel onAddComponent={(componentId) => handleAddComponent(componentId)} />;
         }
 
         if (workspace.activeTool === 'hardware') {
@@ -348,6 +360,7 @@ function WorkspacePage({ workspace, onWorkspaceChange, onBackToHome, projectName
                     onWorkspaceChange={onWorkspaceChange}
                     onDeleteComponent={handleDeleteComponent}
                     onRotateComponent={handleRotateComponent}
+                    connectedEndpointKeys={connectedEndpointKeys}
                 />
             );
         }
@@ -424,7 +437,9 @@ function WorkspacePage({ workspace, onWorkspaceChange, onBackToHome, projectName
                             wires={workspace.wires ?? []}
                             onAddWire={handleAddWire}
                             onDeleteWire={handleDeleteWire}
+                            onUpdateWireColor={handleUpdateWireColor}
                             onDropComponent={handleDropComponent}
+                            onConnectedEndpointsChange={handleConnectedEndpointsChange}
                             selectedComponentId={workspace.selectedComponentId}
                             onSelectComponent={handleSelectComponent}
                             onMoveComponent={handleMoveComponent}

@@ -11,6 +11,7 @@ declare global {
 
     interface Window {
         circuitra: {
+            resetProjectPath: () => Promise<void>;
             openProject: () => Promise<
                 { canceled: true }
                 | { canceled: false; filePath: string; project: CircuitraProject }

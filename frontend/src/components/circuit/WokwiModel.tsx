@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import '@wokwi/elements';
+import { getCustomModelSpec, isCustom2DModel } from './Custom2DModels';
 
 export interface WokwiNativePin {
     name: string;
@@ -76,15 +77,31 @@ const modelSpecs: Record<string, WokwiModelSpec> = {
     'storage-microsd': { tagName: 'wokwi-microsd-card', scale: 1, width: 65, height: 78 },
     'rtc-ds1307': { tagName: 'wokwi-ds1307', scale: 1, width: 75, height: 65 },
     'buzzer-active': { tagName: 'wokwi-buzzer', scale: 1.1, width: 75, height: 95, pinAliases: { '1': 'positive', '2': 'negative' } },
+    'pushbutton-6mm': { tagName: 'wokwi-pushbutton-6mm', scale: 1.6, width: 44, height: 44, pinAliases: { '1.l': 'pin-1', '2.l': 'pin-2', '1.r': 'pin-1b', '2.r': 'pin-2b' } },
+    'slide-potentiometer': { tagName: 'wokwi-slide-potentiometer', scale: 1.1, width: 140, height: 40, pinAliases: { VCC: 'pin-3', SIG: 'wiper', GND: 'pin-1' } },
+    'relay-module': { tagName: 'wokwi-ks2e-m-dc5', scale: 1.25, width: 80, height: 50, pinAliases: { COIL1: 'VCC', COIL2: 'GND', P1: 'COM', NO1: 'NO', NC1: 'NC' } },
+    'board-franzininho': { tagName: 'wokwi-franzininho', scale: 1.1, width: 240, height: 110 },
+    'input-ir-remote': { tagName: 'wokwi-ir-remote', scale: 0.9, width: 100, height: 210 },
 };
 
 export function getWokwiModelSpec(componentId: string): WokwiModelSpec | null {
     return modelSpecs[componentId] ?? null;
 }
 
+export function hasComponentModel(componentId: string): boolean {
+    return Boolean(
+        modelSpecs[componentId]
+        || componentId === 'breadboard-half'
+        || componentId === 'breadboard-full'
+        || isCustom2DModel(componentId)
+    );
+}
+
 export function getApproximateModelSize(componentId: string) {
     if (componentId === 'breadboard-half') return { width: 435, height: 278 };
     if (componentId === 'breadboard-full') return { width: 765, height: 278 };
+    const custom = getCustomModelSpec(componentId);
+    if (custom) return { width: custom.width, height: custom.height };
     const spec = getWokwiModelSpec(componentId);
     if (!spec) return { width: 160, height: 80 };
     return { width: spec.width * spec.scale, height: spec.height * spec.scale };
@@ -156,9 +173,26 @@ export default function WokwiModel({ componentId, properties, onMetrics, style, 
         const resistance = property('resistance');
         const color = property('color');
         const angle = property('angle');
+        const value = property('value');
+        const distance = property('distance');
+        const temperature = property('temperature');
+        const humidity = property('humidity');
+
         if (componentId === 'resistor' && resistance) element.value = resistance;
-        if ((componentId === 'led' || componentId === 'rgb-led' || componentId === 'push-button') && color) element.color = color.toLowerCase();
+        if ((componentId === 'led' || componentId === 'rgb-led' || componentId === 'push-button' || componentId === 'pushbutton-6mm') && color) {
+            element.color = color.toLowerCase();
+        }
         if (componentId === 'servo-micro' && angle) element.angle = Number(angle);
+        if ((componentId === 'potentiometer' || componentId === 'slide-potentiometer') && value) {
+            (element as HTMLElementWithPins & { value?: number }).value = Number(value);
+        }
+        if (componentId === 'sensor-hc-sr04' && distance) {
+            (element as HTMLElementWithPins & { distance?: number }).distance = Number(distance);
+        }
+        if (componentId === 'sensor-dht22') {
+            if (temperature) (element as HTMLElementWithPins & { temperature?: number }).temperature = Number(temperature);
+            if (humidity) (element as HTMLElementWithPins & { humidity?: number }).humidity = Number(humidity);
+        }
         if (componentId === 'display-lcd-1602') (element as HTMLElementWithPins & { pins?: string }).pins = 'full';
     }, [componentId, properties, spec]);
 

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MousePointer2, Plus, Minus, RotateCw, Trash2, Cable, Hand, Download, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
+import {
+    MousePointer2, Plus, Minus, RotateCw, Trash2, Cable, Hand,
+    Download, ChevronDown, ChevronUp, AlertTriangle, Maximize2, Palette
+} from 'lucide-react';
 
 import type { ComponentPin } from '../../types/component';
 import type { CircuitWire, CircuitWireEndpoint, PlacedComponent } from '../../types/workspace';
 import { componentLibrary } from '../../data/componentLibrary';
 import BreadboardModel from './BreadboardModel';
-import WokwiModel, { getApproximateModelSize, getCircuitPinId, getWokwiModelSpec } from './WokwiModel';
+import WokwiModel, { getApproximateModelSize, getCircuitPinId, getWokwiModelSpec, hasComponentModel } from './WokwiModel';
+import Custom2DModel, { isCustom2DModel, getCustomModelSpec } from './Custom2DModels';
 import type { WokwiModelMetrics } from './WokwiModel';
 import { analyzeCircuitConnectivity, circuitEndpointKey } from './circuitConnectivity';
 
@@ -22,7 +26,9 @@ interface CircuitCanvasProps {
     onDoubleClickComponent: (instanceId: string) => void;
     onAddWire: (from: CircuitWireEndpoint, to: CircuitWireEndpoint, color?: string) => void;
     onDeleteWire: (wireId: string) => void;
+    onUpdateWireColor?: (wireId: string, color: string) => void;
     onDropComponent: (componentId: string, x: number, y: number) => void;
+    onConnectedEndpointsChange?: (endpointKeys: string[]) => void;
 }
 
 interface CanvasPin {
@@ -57,12 +63,28 @@ function convertLegacyPins(pins: ComponentPin[] | undefined): CanvasPin[] {
 }
 
 function modelSize(componentId: string, metrics: WokwiModelMetrics | undefined) {
+    const custom = getCustomModelSpec(componentId);
+    if (custom) {
+        return {
+            width: metrics?.width ?? custom.width,
+            height: metrics?.height ?? custom.height,
+            scale: 1,
+            baseWidth: custom.width,
+            baseHeight: custom.height,
+        };
+    }
     const spec = getWokwiModelSpec(componentId);
     const approximate = getApproximateModelSize(componentId);
     const baseWidth = metrics?.width ?? spec?.width ?? approximate.width ?? FALLBACK_WIDTH;
     const baseHeight = metrics?.height ?? spec?.height ?? approximate.height ?? FALLBACK_HEIGHT;
     const scale = spec?.scale ?? 1;
-    return { width: Math.max(24, baseWidth * scale), height: Math.max(24, baseHeight * scale), scale, baseWidth, baseHeight };
+    return {
+        width: Math.max(24, baseWidth * scale),
+        height: Math.max(24, baseHeight * scale),
+        scale,
+        baseWidth,
+        baseHeight,
+    };
 }
 
 function makeNativePinLayout(
@@ -79,9 +101,7 @@ function makeNativePinLayout(
             ?? definitions.find((pin) => pin.name.toLowerCase() === nativePin.name.toLowerCase());
         const pin: CanvasPin = {
             id,
-            // Use the label printed on the actual physical model (D13, A0, COM.1, etc.),
-        // rather than the catalog's ordinal pin count.
-        number: String(nativePin.number ?? nativePin.name),
+            number: String(nativePin.number ?? nativePin.name),
             name: nativePin.description || definition?.name || nativePin.name,
             x: nativePin.x,
             y: nativePin.y,
@@ -102,6 +122,31 @@ function getPinWorldPoint(component: PlacedComponent, layout: ModelPinLayout, di
     };
 }
 
+/** Computes realistic curved jumper wire path with natural arching droop. */
+function calculateWireCurve(start: PinPoint, end: PinPoint): string {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 8) {
+        return `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+    }
+
+    const arch = Math.min(85, Math.max(18, dist * 0.22));
+    if (Math.abs(dx) >= Math.abs(dy)) {
+        // Curve predominantly vertical arch
+        const midX = (start.x + end.x) / 2;
+        const midY = Math.min(start.y, end.y) - arch;
+        return `M ${start.x} ${start.y} Q ${midX} ${midY} ${end.x} ${end.y}`;
+    } else {
+        // Curve predominantly horizontal arch
+        const side = dx >= 0 ? 1 : -1;
+        const midX = (start.x + end.x) / 2 + side * arch;
+        const midY = (start.y + end.y) / 2;
+        return `M ${start.x} ${start.y} Q ${midX} ${midY} ${end.x} ${end.y}`;
+    }
+}
+
 interface CanvasComponentModelProps {
     component: PlacedComponent;
     selected: boolean;
@@ -110,6 +155,7 @@ interface CanvasComponentModelProps {
     wireMode: boolean;
     interactMode: boolean;
     pendingWirePin: CircuitWireEndpoint | null;
+    hoveredTargetPin: CircuitWireEndpoint | null;
     connectedPinKeys: Set<string>;
     onModelMetrics: (instanceId: string, metrics: WokwiModelMetrics) => void;
     onSelect: (instanceId: string | null) => void;
@@ -118,32 +164,35 @@ interface CanvasComponentModelProps {
     onRotate: (instanceId: string) => void;
     onDoubleClick: (instanceId: string) => void;
     onPinClick: (endpoint: CircuitWireEndpoint) => void;
+    onPinHover: (endpoint: CircuitWireEndpoint | null) => void;
 }
 
 function CanvasComponentModel({
     component, selected, layout, dimensions,
-    wireMode, interactMode, pendingWirePin, connectedPinKeys, onModelMetrics, onSelect, onMoveStart, onDelete, onRotate, onDoubleClick, onPinClick,
+    wireMode, interactMode, pendingWirePin, hoveredTargetPin, connectedPinKeys,
+    onModelMetrics, onSelect, onMoveStart, onDelete, onRotate, onDoubleClick, onPinClick, onPinHover,
 }: CanvasComponentModelProps) {
     const legacyDefinition = componentLibrary.find((item) => item.id === component.componentId);
     const modelMetricsCallback = useCallback((metrics: WokwiModelMetrics) => onModelMetrics(component.instanceId, metrics), [component.instanceId, onModelMetrics]);
     const spec = getWokwiModelSpec(component.componentId);
     const isBreadboard = component.componentId === 'breadboard-half' || component.componentId === 'breadboard-full';
-    const hasNativeModel = Boolean(spec) || isBreadboard;
-    const isUnavailableLegacyPart = !hasNativeModel;
-    const name = legacyDefinition?.name ?? component.componentId.split(':').pop() ?? 'Unavailable component';
-    const category = legacyDefinition?.category ?? 'Unavailable Wokwi part';
+    const isCustom = isCustom2DModel(component.componentId);
+    const hasVisual = Boolean(spec) || isBreadboard || isCustom;
+    const isUnavailableLegacyPart = !hasVisual;
+    const name = legacyDefinition?.name ?? component.componentId.split(':').pop() ?? 'Hardware component';
+    const category = legacyDefinition?.category ?? 'Circuit part';
     const reference = component.reference ?? component.properties.Reference ?? '';
     const label = reference ? `${reference} · ${name}` : name;
 
     return (
         <div className="canvas-component-instance" style={{ left: component.x, top: component.y, width: dimensions.width, height: dimensions.height + 28 }}>
             <div
-                className={`canvas-component-model ${selected ? 'selected' : ''} ${wireMode ? 'wire-target' : ''} ${interactMode ? 'interact-target' : ''} ${hasNativeModel ? 'wokwi-model' : 'fallback-model'} ${layout.length > 100 ? 'dense-pins' : ''}`}
+                className={`canvas-component-model ${selected ? 'selected' : ''} ${wireMode ? 'wire-target' : ''} ${interactMode ? 'interact-target' : ''} ${hasVisual ? 'has-model' : 'fallback-model'} ${layout.length > 100 ? 'dense-pins' : ''}`}
                 style={{ width: dimensions.width, height: dimensions.height, transform: `rotate(${component.rotation}deg)` }}
                 onMouseDown={(event) => onMoveStart(event, component)}
-                onClick={(event) => { if (interactMode) return; event.stopPropagation(); onSelect(component.instanceId); }}
+                onClick={(event) => { if (interactMode) { event.stopPropagation(); return; } event.stopPropagation(); onSelect(component.instanceId); }}
                 onDoubleClick={(event) => { if (interactMode) return; event.stopPropagation(); onDoubleClick(component.instanceId); }}
-                title={`${name}${spec ? ' · Wokwi model' : isBreadboard ? ' · Circuitra breadboard model' : ' · unavailable legacy part'} · drag to move, click physical pins/holes to wire`}
+                title={`${name} · click pins to wire, drag to place, double-click for properties`}
             >
                 {spec ? (
                     <WokwiModel
@@ -153,41 +202,76 @@ function CanvasComponentModel({
                     />
                 ) : isBreadboard ? (
                     <BreadboardModel componentId={component.componentId} onMetrics={modelMetricsCallback} />
+                ) : isCustom ? (
+                    <Custom2DModel
+                        componentId={component.componentId}
+                        properties={component.properties}
+                        onMetrics={modelMetricsCallback}
+                        interactive={interactMode}
+                    />
                 ) : (
-                    <div className="wokwi-unavailable-model" role="img" aria-label="Saved part unavailable in active Wokwi library">
-                        <strong>Unsupported saved part</strong>
-                        <span>Remove and add a supported Wokwi component</span>
+                    <div className="wokwi-unavailable-model" role="img" aria-label="Unsupported saved part">
+                        <strong>Unsupported part</strong>
+                        <span>Remove and place a supported component</span>
                     </div>
                 )}
 
                 {layout.map((pinLayout) => {
                     const endpoint = { componentInstanceId: component.instanceId, pinId: pinLayout.pin.id };
                     const isPending = pendingWirePin?.componentInstanceId === endpoint.componentInstanceId && pendingWirePin.pinId === endpoint.pinId;
+                    const isHoveredTarget = hoveredTargetPin?.componentInstanceId === endpoint.componentInstanceId && hoveredTargetPin.pinId === endpoint.pinId;
+                    const isConnected = connectedPinKeys.has(circuitEndpointKey(endpoint));
+
                     return (
                         <button
                             type="button"
                             key={pinLayout.pin.id}
-                            className={`canvas-pin-model ${wireMode ? 'wire-enabled' : ''} ${isPending ? 'pending' : ''} ${connectedPinKeys.has(circuitEndpointKey(endpoint)) ? 'connected' : ''}`}
+                            className={`canvas-pin-model ${wireMode ? 'wire-enabled' : ''} ${isPending ? 'pending' : ''} ${isConnected ? 'connected' : ''} ${isHoveredTarget ? 'snap-target' : ''}`}
                             style={{ left: pinLayout.x, top: pinLayout.y }}
-                            title={`${reference || name} · ${pinLayout.pin.name}${pinLayout.pin.electricalType ? ` · ${pinLayout.pin.electricalType}` : ''}`}
+                            title={`${reference || name} · ${pinLayout.pin.name}${pinLayout.pin.electricalType ? ` (${pinLayout.pin.electricalType})` : ''}`}
                             aria-label={`${name} ${pinLayout.pin.name}`}
                             data-pin-number={pinLayout.pin.number}
                             onMouseDown={(event) => event.stopPropagation()}
-                            onClick={(event) => { event.stopPropagation(); onPinClick(endpoint); }}
+                            onMouseEnter={() => {
+                                if (pendingWirePin && (pendingWirePin.componentInstanceId !== endpoint.componentInstanceId || pendingWirePin.pinId !== endpoint.pinId)) {
+                                    onPinHover(endpoint);
+                                }
+                            }}
+                            onMouseLeave={() => {
+                                if (hoveredTargetPin?.componentInstanceId === endpoint.componentInstanceId && hoveredTargetPin.pinId === endpoint.pinId) {
+                                    onPinHover(null);
+                                }
+                            }}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                onPinClick(endpoint);
+                            }}
                         >
-                            {wireMode && layout.length <= 12 ? pinLayout.pin.number : ''}
+                            {wireMode && layout.length <= 16 ? pinLayout.pin.number : ''}
                         </button>
                     );
                 })}
             </div>
-            <div className="canvas-component-label" style={{ width: Math.max(dimensions.width, 100), left: dimensions.width / 2, top: dimensions.height + 5 }} onMouseDown={(event) => onMoveStart(event, component)} onClick={(event) => { event.stopPropagation(); onSelect(component.instanceId); }} onDoubleClick={(event) => { event.stopPropagation(); onDoubleClick(component.instanceId); }}>
+
+            <div
+                className="canvas-component-label"
+                style={{ width: Math.max(dimensions.width, 100), left: dimensions.width / 2, top: dimensions.height + 5 }}
+                onMouseDown={(event) => onMoveStart(event, component)}
+                onClick={(event) => { event.stopPropagation(); onSelect(component.instanceId); }}
+                onDoubleClick={(event) => { event.stopPropagation(); onDoubleClick(component.instanceId); }}
+            >
                 <strong>{label}</strong>
-                {!hasNativeModel && <span>{isUnavailableLegacyPart ? 'Not in current Wokwi registry' : category}</span>}
+                {!hasVisual && <span>{isUnavailableLegacyPart ? 'Not in library' : category}</span>}
             </div>
+
             {selected && (
                 <div className="canvas-component-actions" onMouseDown={(event) => event.stopPropagation()}>
-                    <button type="button" onClick={(event) => { event.stopPropagation(); onRotate(component.instanceId); }} title="Rotate component (R)" aria-label="Rotate component"><RotateCw size={14} /></button>
-                    <button type="button" onClick={(event) => { event.stopPropagation(); onDelete(component.instanceId); }} title="Delete component" aria-label="Delete component"><Trash2 size={14} /></button>
+                    <button type="button" onClick={(event) => { event.stopPropagation(); onRotate(component.instanceId); }} title="Rotate component (R)" aria-label="Rotate component">
+                        <RotateCw size={14} />
+                    </button>
+                    <button type="button" onClick={(event) => { event.stopPropagation(); onDelete(component.instanceId); }} title="Delete component" aria-label="Delete component">
+                        <Trash2 size={14} />
+                    </button>
                 </div>
             )}
         </div>
@@ -196,24 +280,34 @@ function CanvasComponentModel({
 
 function CircuitCanvas({
     placedComponents, wires = [], selectedComponentId, onSelectComponent, onMoveComponent, onDeleteComponent,
-    onRotateComponent, onDoubleClickComponent, onAddWire, onDeleteWire, onDropComponent,
+    onRotateComponent, onDoubleClickComponent, onAddWire, onDeleteWire, onUpdateWireColor, onDropComponent, onConnectedEndpointsChange,
 }: CircuitCanvasProps) {
     const [draggingComponent, setDraggingComponent] = useState<string | null>(null);
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(100);
     const [toolMode, setToolMode] = useState<ToolMode>('select');
     const [pendingWirePin, setPendingWirePin] = useState<CircuitWireEndpoint | null>(null);
-    const [wireColor, setWireColor] = useState('#e53935');
+    const [hoveredTargetPin, setHoveredTargetPin] = useState<CircuitWireEndpoint | null>(null);
+    const [mouseWorldPos, setMouseWorldPos] = useState<PinPoint | null>(null);
+    const [wireColor, setWireColor] = useState('#ef4444');
     const [pendingSnapIds, setPendingSnapIds] = useState<string[]>([]);
     const knownComponentIdsRef = useRef(new Set(placedComponents.map((item) => item.instanceId)));
+
     const wireColors = [
-        { value: '#e53935', label: 'Red jumper' },
-        { value: '#20252c', label: 'Black jumper' },
-        { value: '#f4c542', label: 'Yellow jumper' },
-        { value: '#16a765', label: 'Green jumper' },
-        { value: '#2878d0', label: 'Blue jumper' },
-        { value: '#ed8a25', label: 'Orange jumper' },
+        { value: '#ef4444', label: 'Red (Power / VCC)' },
+        { value: '#1e293b', label: 'Black (Ground / GND)' },
+        { value: '#3b82f6', label: 'Blue (Signals)' },
+        { value: '#10b981', label: 'Green (Digital I/O)' },
+        { value: '#f59e0b', label: 'Yellow (I²C / Data)' },
+        { value: '#f97316', label: 'Orange (Serial / TX)' },
+        { value: '#8b5cf6', label: 'Purple (SPI / Select)' },
+        { value: '#f8fafc', label: 'White (Analog / Ref)' },
+        { value: '#64748b', label: 'Gray (Shield)' },
+        { value: '#92400e', label: 'Brown (Sensor)' },
+        { value: '#06b6d4', label: 'Cyan (Clock)' },
+        { value: '#ec4899', label: 'Pink (Aux)' },
     ];
+
     const [pan, setPan] = useState({ x: 0, y: 0 });
     const [panning, setPanning] = useState(false);
     const [selectedWireId, setSelectedWireId] = useState<string | null>(null);
@@ -222,10 +316,12 @@ function CircuitCanvas({
     const canvasRef = useRef<HTMLDivElement | null>(null);
     const spacePressedRef = useRef(false);
     const panGestureRef = useRef({ clientX: 0, clientY: 0, panX: 0, panY: 0 });
+
     const handleModelMetrics = useCallback((instanceId: string, metrics: WokwiModelMetrics) => {
         setModelMetrics((current) => {
             const previous = current[instanceId];
-            const signature = (value: WokwiModelMetrics | undefined) => value ? JSON.stringify([value.width, value.height, value.pins.map((pin) => [pin.name, pin.x, pin.y, pin.description, pin.netGroup])]) : '';
+            const signature = (value: WokwiModelMetrics | undefined) =>
+                value ? JSON.stringify([value.width, value.height, value.pins.map((pin) => [pin.name, pin.x, pin.y, pin.description, pin.netGroup])]) : '';
             if (signature(previous) === signature(metrics)) return current;
             return { ...current, [instanceId]: metrics };
         });
@@ -237,15 +333,12 @@ function CircuitCanvas({
             const legacy = componentLibrary.find((item) => item.id === component.componentId);
             const definitions = convertLegacyPins(legacy?.pins);
             const spec = getWokwiModelSpec(component.componentId);
+            const isBoard = component.componentId === 'breadboard-half' || component.componentId === 'breadboard-full';
+            const isCustom = isCustom2DModel(component.componentId);
             const nativeMetrics = modelMetrics[component.instanceId];
-            if ((spec || component.componentId === 'breadboard-half' || component.componentId === 'breadboard-full') && nativeMetrics?.pins.length) {
+            if ((spec || isBoard || isCustom) && nativeMetrics?.pins.length) {
                 record[component.instanceId] = makeNativePinLayout(component, nativeMetrics, definitions, spec?.scale ?? 1);
-            } else if (spec || component.componentId === 'breadboard-half' || component.componentId === 'breadboard-full') {
-                // Native component is still loading its pinInfo (or exports no pins).
-                record[component.instanceId] = [];
             } else {
-                // Legacy saved part without a native Wokwi model: preserve the record but
-                // don't invent pin geometry for new wiring.
                 record[component.instanceId] = [];
             }
         });
@@ -278,54 +371,91 @@ function CircuitCanvas({
         });
         return analyzeCircuitConnectivity(placedComponents, wires, physicalPins);
     }, [placedComponents, wires, layoutsByInstance, modelMetrics]);
+
     const connectedPinKeys = useMemo(() => new Set(Object.keys(connectivity.endpointToNet)), [connectivity]);
 
-    const exportNetlist = useCallback(() => {
-        const document = {
-            format: 'circuitra-netlist',
-            schemaVersion: 1,
-            generatedAt: new Date().toISOString(),
-            scope: 'Circuit connectivity only; simulation is not run by this export.',
-            components: placedComponents.map((component) => ({
-                instanceId: component.instanceId,
-                reference: component.reference ?? component.properties.Reference ?? component.instanceId,
-                componentId: component.componentId,
-                position: { x: component.x, y: component.y },
-                rotation: component.rotation,
-                properties: component.properties,
-            })),
-            jumpers: wires,
-            nets: connectivity.allNets.map((net) => ({
-                id: net.id,
-                connected: net.connected,
-                connectedByWire: net.connectedByWire,
-                connectedByBreadboard: net.connectedByBreadboard,
-                members: net.members.map((member) => ({
-                    reference: member.reference,
-                    componentId: member.componentId,
-                    instanceId: member.componentInstanceId,
-                    pinId: member.pinId,
-                    pinNumber: member.pinNumber,
-                    pinName: member.pinName,
-                    breadboardHole: member.isBreadboardHole,
-                })),
-            })),
-            checks: {
-                totalNetCount: connectivity.allNets.length,
-                connectedNetCount: connectivity.connectedNetCount,
-                breadboardContactCount: connectivity.breadboardContactCount,
-                unconnectedComponentPinCount: connectivity.unconnectedComponentPinCount,
-                danglingWireCount: connectivity.danglingWireCount,
-            },
+    useEffect(() => {
+        onConnectedEndpointsChange?.(Object.keys(connectivity.endpointToNet));
+    }, [connectivity, onConnectedEndpointsChange]);
+
+    // Smooth mouse scroll zoom centered around cursor position
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        const handleWheel = (event: WheelEvent) => {
+            event.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const clientX = event.clientX;
+            const clientY = event.clientY;
+
+            const currentScale = zoom / 100;
+            const worldX = (clientX - rect.left - pan.x) / currentScale;
+            const worldY = (clientY - rect.top - pan.y) / currentScale;
+
+            const zoomDelta = event.deltaY < 0 ? 1.12 : 0.89;
+            const newZoom = Math.min(260, Math.max(30, Math.round(zoom * zoomDelta)));
+
+            if (newZoom === zoom) return;
+
+            const newScale = newZoom / 100;
+            const newPanX = clientX - rect.left - worldX * newScale;
+            const newPanY = clientY - rect.top - worldY * newScale;
+
+            setZoom(newZoom);
+            setPan({ x: newPanX, y: newPanY });
         };
-        const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = window.document.createElement('a');
-        link.href = url;
-        link.download = 'circuitra-netlist.json';
-        link.click();
-        window.requestAnimationFrame(() => URL.revokeObjectURL(url));
-    }, [placedComponents, wires, connectivity]);
+
+        canvas.addEventListener('wheel', handleWheel, { passive: false });
+        return () => canvas.removeEventListener('wheel', handleWheel);
+    }, [zoom, pan]);
+
+    // Track mouse world position for real-time wire preview
+    const handleCanvasMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+        if (!pendingWirePin || !canvasRef.current) return;
+        const rect = canvasRef.current.getBoundingClientRect();
+        const scale = zoom / 100;
+        const curWorldX = (event.clientX - rect.left - pan.x) / scale;
+        const curWorldY = (event.clientY - rect.top - pan.y) / scale;
+        setMouseWorldPos({ x: curWorldX, y: curWorldY });
+    };
+
+    const handleSelectWireColor = (color: string) => {
+        setWireColor(color);
+        if (selectedWireId && onUpdateWireColor) {
+            onUpdateWireColor(selectedWireId, color);
+        }
+    };
+
+    const handleFitToView = () => {
+        if (!placedComponents.length) {
+            setZoom(100);
+            setPan({ x: 0, y: 0 });
+            return;
+        }
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        placedComponents.forEach((c) => {
+            const size = modelSize(c.componentId, modelMetrics[c.instanceId]);
+            minX = Math.min(minX, c.x);
+            minY = Math.min(minY, c.y);
+            maxX = Math.max(maxX, c.x + size.width);
+            maxY = Math.max(maxY, c.y + size.height);
+        });
+        const padding = 70;
+        const contentW = Math.max(100, maxX - minX + padding * 2);
+        const contentH = Math.max(100, maxY - minY + padding * 2);
+        const fitScale = Math.min(1.6, Math.max(0.4, Math.min(rect.width / contentW, rect.height / contentH)));
+        const fitZoom = Math.round(fitScale * 100);
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+        const newPanX = rect.width / 2 - centerX * fitScale;
+        const newPanY = rect.height / 2 - centerY * fitScale;
+        setZoom(fitZoom);
+        setPan({ x: newPanX, y: newPanY });
+    };
 
     const snapPositionToBreadboard = useCallback((componentInstanceId: string, x: number, y: number): PinPoint => {
         const component = placedComponents.find((item) => item.instanceId === componentInstanceId);
@@ -335,8 +465,7 @@ function CircuitCanvas({
         const componentLayout = layoutsByInstance[componentInstanceId] ?? [];
         const holeLayout = layoutsByInstance[board.instanceId] ?? [];
         if (!componentLayout.length || !holeLayout.length) return { x, y };
-        // Ignore pin numbers on the decorative row labels; the breadboard model exposes
-        // terminal holes (A1..J60) and power-rail points through its native pin metadata.
+
         const candidateHoles = holeLayout.filter((item) => /^[A-J]\d+$/.test(item.pin.number) || /^[+−]\d+$/.test(item.pin.number));
         if (!candidateHoles.length) return { x, y };
         const dimensions = modelSize(component.componentId, modelMetrics[component.instanceId]);
@@ -353,18 +482,17 @@ function CircuitCanvas({
                 if (!nearest || distance < nearest.distance) nearest = { distance, deltaX, deltaY };
             }
         }
-        // Snap only when the user is already close to the board's physical grid.
-        // A 16 px radius leaves free placement possible outside the breadboard.
-        if (nearest && nearest.distance <= 16) return { x: x + nearest.deltaX, y: y + nearest.deltaY };
+        if (nearest && nearest.distance <= 18) return { x: x + nearest.deltaX, y: y + nearest.deltaY };
         return { x, y };
     }, [placedComponents, layoutsByInstance, modelMetrics]);
+
     const snapPositionRef = useRef(snapPositionToBreadboard);
     const moveComponentRef = useRef(onMoveComponent);
-    snapPositionRef.current = snapPositionToBreadboard;
-    moveComponentRef.current = onMoveComponent;
+    useEffect(() => {
+        snapPositionRef.current = snapPositionToBreadboard;
+        moveComponentRef.current = onMoveComponent;
+    }, [snapPositionToBreadboard, onMoveComponent]);
 
-    // New parts added from the library should land on the nearest board hole when
-    // their native pin metadata is ready, mirroring the direct placement workflow.
     useEffect(() => {
         const newlyAdded = placedComponents.filter((item) => !knownComponentIdsRef.current.has(item.instanceId));
         if (!newlyAdded.length) return;
@@ -379,8 +507,7 @@ function CircuitCanvas({
         for (const instanceId of pendingSnapIds) {
             const component = placedComponents.find((item) => item.instanceId === instanceId);
             if (!component) continue;
-            // Wait for the Wokwi custom element to report exact native pin coordinates.
-            if (getWokwiModelSpec(component.componentId) && !modelMetrics[instanceId]) {
+            if (hasComponentModel(component.componentId) && !modelMetrics[instanceId]) {
                 stillPending.push(instanceId);
                 continue;
             }
@@ -396,7 +523,15 @@ function CircuitCanvas({
     }, [pendingSnapIds, placedComponents, modelMetrics, snapPositionToBreadboard, onMoveComponent]);
 
     const handleComponentMouseDown = (event: React.MouseEvent<HTMLDivElement>, component: PlacedComponent) => {
-        if (event.button !== 0 || toolMode !== 'select' || spacePressedRef.current) return;
+        if (event.button !== 0) return;
+        // Interact mode belongs to the embedded Wokwi control (button, switch,
+        // potentiometer, etc.), never to the canvas drag handler. Stop bubbling so
+        // the click cannot accidentally begin a pan/selection gesture.
+        if (toolMode === 'interact') {
+            event.stopPropagation();
+            return;
+        }
+        if (toolMode === 'wire' || spacePressedRef.current) return;
         event.stopPropagation();
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -450,11 +585,12 @@ function CircuitCanvas({
     }, [panning]);
 
     const handleCanvasMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-        if (event.button !== 1 && !(event.button === 0 && spacePressedRef.current)) return;
-        event.preventDefault();
-        panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, panX: pan.x, panY: pan.y };
-        setPanning(true);
-        setSelectedWireId(null);
+        if (event.button === 1 || (event.button === 0 && spacePressedRef.current)) {
+            event.preventDefault();
+            panGestureRef.current = { clientX: event.clientX, clientY: event.clientY, panX: pan.x, panY: pan.y };
+            setPanning(true);
+            setSelectedWireId(null);
+        }
     };
 
     const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
@@ -485,7 +621,8 @@ function CircuitCanvas({
         if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
         if (event.key === 'Escape') {
             setPendingWirePin(null);
-            setToolMode('select');
+            setHoveredTargetPin(null);
+            setMouseWorldPos(null);
             setSelectedWireId(null);
             return;
         }
@@ -509,67 +646,283 @@ function CircuitCanvas({
     };
 
     const handlePinClick = (endpoint: CircuitWireEndpoint) => {
-        onSelectComponent(endpoint.componentInstanceId);
-        if (toolMode !== 'wire') return;
         if (!pendingWirePin) {
+            // Start a wire from this pin immediately (in any mode)
             setPendingWirePin(endpoint);
+            setToolMode('wire');
+            const pinPoint = getWorldPin(endpoint);
+            if (pinPoint) setMouseWorldPos(pinPoint);
             return;
         }
+
+        // Clicked the same pin: cancel wiring
         if (pendingWirePin.componentInstanceId === endpoint.componentInstanceId && pendingWirePin.pinId === endpoint.pinId) {
             setPendingWirePin(null);
+            setHoveredTargetPin(null);
+            setMouseWorldPos(null);
             return;
         }
+
+        // Avoid duplicate wires
         const exists = wires.some((wire) => (
             (wire.from.componentInstanceId === pendingWirePin.componentInstanceId && wire.from.pinId === pendingWirePin.pinId && wire.to.componentInstanceId === endpoint.componentInstanceId && wire.to.pinId === endpoint.pinId)
             || (wire.to.componentInstanceId === pendingWirePin.componentInstanceId && wire.to.pinId === pendingWirePin.pinId && wire.from.componentInstanceId === endpoint.componentInstanceId && wire.from.pinId === endpoint.pinId)
         ));
-        if (!exists) onAddWire(pendingWirePin, endpoint, wireColor);
+
+        if (!exists) {
+            onAddWire(pendingWirePin, endpoint, wireColor);
+        }
+
         setPendingWirePin(null);
+        setHoveredTargetPin(null);
+        setMouseWorldPos(null);
     };
 
+    const exportNetlist = useCallback(() => {
+        const document = {
+            format: 'circuitra-netlist',
+            schemaVersion: 1,
+            generatedAt: new Date().toISOString(),
+            scope: 'Circuit connectivity only; simulation is not run by this export.',
+            components: placedComponents.map((component) => ({
+                instanceId: component.instanceId,
+                reference: component.reference ?? component.properties.Reference ?? component.instanceId,
+                componentId: component.componentId,
+                position: { x: component.x, y: component.y },
+                rotation: component.rotation,
+                properties: component.properties,
+            })),
+            jumpers: wires,
+            nets: connectivity.allNets.map((net) => ({
+                id: net.id,
+                connected: net.connected,
+                connectedByWire: net.connectedByWire,
+                connectedByBreadboard: net.connectedByBreadboard,
+                members: net.members.map((member) => ({
+                    reference: member.reference,
+                    componentId: member.componentId,
+                    instanceId: member.componentInstanceId,
+                    pinId: member.pinId,
+                    pinNumber: member.pinNumber,
+                    pinName: member.pinName,
+                    breadboardHole: member.isBreadboardHole,
+                })),
+            })),
+            checks: {
+                totalNetCount: connectivity.allNets.length,
+                connectedNetCount: connectivity.connectedNetCount,
+                breadboardContactCount: connectivity.breadboardContactCount,
+                unconnectedComponentPinCount: connectivity.unconnectedComponentPinCount,
+                danglingWireCount: connectivity.danglingWireCount,
+            },
+        };
+        const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = window.document.createElement('a');
+        link.href = url;
+        link.download = 'circuitra-netlist.json';
+        link.click();
+        window.requestAnimationFrame(() => URL.revokeObjectURL(url));
+    }, [placedComponents, wires, connectivity]);
+
     return (
-        <div ref={canvasRef} className={`circuit-canvas ${toolMode === 'wire' ? 'wire-mode-active' : ''} ${panning ? 'is-panning' : ''}`} tabIndex={0} onMouseDown={handleCanvasMouseDown} onClick={() => { if (toolMode === 'select') { onSelectComponent(null); setSelectedWireId(null); } }} onKeyDown={handleKeyDown} onKeyUp={handleKeyUp} onBlur={() => { spacePressedRef.current = false; }} onDragOver={handleDragOver} onDrop={handleDrop}>
+        <div
+            ref={canvasRef}
+            className={`circuit-canvas ${toolMode === 'wire' ? 'wire-mode-active' : ''} ${pendingWirePin ? 'drawing-wire' : ''} ${panning ? 'is-panning' : ''}`}
+            tabIndex={0}
+            onMouseDown={handleCanvasMouseDown}
+            onMouseMove={handleCanvasMouseMove}
+            onClick={() => {
+                if (toolMode === 'select' && !pendingWirePin) {
+                    onSelectComponent(null);
+                    setSelectedWireId(null);
+                }
+            }}
+            onKeyDown={handleKeyDown}
+            onKeyUp={handleKeyUp}
+            onBlur={() => { spacePressedRef.current = false; }}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
+        >
             <div className="canvas-grid" />
+
+            {/* Canvas Top Toolbar */}
             <div className="canvas-toolbar" onClick={(event) => event.stopPropagation()}>
                 <div className="canvas-tool-group">
-                    <button type="button" className={toolMode === 'select' ? 'active' : ''} onClick={() => { setToolMode('select'); setPendingWirePin(null); }} title="Select and move components"><MousePointer2 size={15} /><span>Select</span></button>
-                    <button type="button" className={toolMode === 'wire' ? 'active wire-tool' : ''} onClick={() => { setToolMode(toolMode === 'wire' ? 'select' : 'wire'); setPendingWirePin(null); }} title="Connect two component pins"><Cable size={15} /><span>Wire</span></button>
-                    <button type="button" className={toolMode === 'interact' ? 'active' : ''} onClick={() => { setToolMode(toolMode === 'interact' ? 'select' : 'interact'); setPendingWirePin(null); }} title="Interact with supported parts, such as pressing the pushbutton or operating a switch"><Hand size={15} /><span>Interact</span></button>
+                    <button
+                        type="button"
+                        className={toolMode === 'select' && !pendingWirePin ? 'active' : ''}
+                        onClick={() => {
+                            setToolMode('select');
+                            setPendingWirePin(null);
+                            setHoveredTargetPin(null);
+                            setMouseWorldPos(null);
+                        }}
+                        title="Select and move components (Click any pin directly to wire)"
+                    >
+                        <MousePointer2 size={15} />
+                        <span>Select</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={toolMode === 'wire' || pendingWirePin ? 'active wire-tool' : ''}
+                        onClick={() => {
+                            setToolMode(toolMode === 'wire' ? 'select' : 'wire');
+                            setPendingWirePin(null);
+                            setHoveredTargetPin(null);
+                            setMouseWorldPos(null);
+                        }}
+                        title="Wire Mode: click any two pins or breadboard holes to connect"
+                    >
+                        <Cable size={15} />
+                        <span>Wire</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={toolMode === 'interact' ? 'active' : ''}
+                        onClick={() => {
+                            setToolMode(toolMode === 'interact' ? 'select' : 'interact');
+                            setPendingWirePin(null);
+                            setHoveredTargetPin(null);
+                            setMouseWorldPos(null);
+                        }}
+                        title="Interact Mode: push buttons, toggle switches, spin motors"
+                    >
+                        <Hand size={15} />
+                        <span>Interact</span>
+                    </button>
                 </div>
-                {toolMode === 'wire' && (
-                    <div className="canvas-wire-colors" role="group" aria-label="Jumper wire color">
+
+                {/* Wire Color Palette */}
+                <div className="canvas-wire-palette" role="group" aria-label="Wire color palette">
+                    <div className="canvas-wire-colors">
                         {wireColors.map((color) => (
-                            <button key={color.value} type="button" className={wireColor === color.value ? 'active' : ''} style={{ '--wire-color': color.value } as React.CSSProperties} onClick={() => setWireColor(color.value)} title={color.label} aria-label={color.label} />
+                            <button
+                                key={color.value}
+                                type="button"
+                                className={wireColor === color.value ? 'active' : ''}
+                                style={{ '--wire-color': color.value } as React.CSSProperties}
+                                onClick={() => handleSelectWireColor(color.value)}
+                                title={color.label}
+                                aria-label={color.label}
+                            />
                         ))}
                     </div>
+
+                    {/* Custom HTML Color Picker */}
+                    <div className="custom-color-picker-wrapper" title="Pick any custom wire color">
+                        <label htmlFor="custom-wire-color-input" className="custom-color-swatch" style={{ background: wireColor }}>
+                            <Palette size={12} color={wireColor === '#f8fafc' ? '#0f172a' : '#fff'} />
+                        </label>
+                        <input
+                            id="custom-wire-color-input"
+                            type="color"
+                            value={wireColor}
+                            onChange={(e) => handleSelectWireColor(e.target.value)}
+                            className="hidden-color-input"
+                        />
+                    </div>
+                </div>
+
+                {selectedWireId && (
+                    <div className="canvas-selected-wire-banner">
+                        <span>Wire selected</span>
+                        <button type="button" onClick={() => { onDeleteWire(selectedWireId); setSelectedWireId(null); }} title="Delete selected wire (Del)">
+                            <Trash2 size={13} /> Delete
+                        </button>
+                    </div>
                 )}
-                <span className="canvas-toolbar-hint">{toolMode === 'wire' ? (pendingWirePin ? 'Select a destination pin' : 'Choose a wire color, then click a component pin or breadboard hole and a destination') : toolMode === 'interact' ? 'Interact with the component itself · push buttons and switches where supported' : 'Drag the component itself · Space + drag to pan · Double-click for properties'}</span>
+
+                <span className="canvas-toolbar-hint">
+                    {pendingWirePin
+                        ? 'Select target pin or hole · Esc to cancel'
+                        : toolMode === 'wire'
+                            ? 'Click any component pin or breadboard hole to connect'
+                            : toolMode === 'interact'
+                                ? 'Directly interact with buttons, switches and motors'
+                                : 'Click any pin to start wiring · Scroll wheel to zoom · Space + drag to pan'}
+                </span>
             </div>
 
-            <div className="canvas-world" style={{ width: `${WORLD_WIDTH}px`, height: `${WORLD_HEIGHT}px`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})` }}>
-                <svg className="canvas-wire-layer" width={WORLD_WIDTH} height={WORLD_HEIGHT} viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`} aria-label="Circuit connections">
+            {/* Canvas World Area */}
+            <div
+                className="canvas-world"
+                style={{
+                    width: `${WORLD_WIDTH}px`,
+                    height: `${WORLD_HEIGHT}px`,
+                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`,
+                }}
+            >
+                {/* SVG Connections & Jumper Wires Layer */}
+                <svg className="canvas-wire-layer" width={WORLD_WIDTH} height={WORLD_HEIGHT} viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`} aria-label="Circuit wires">
+                    <defs>
+                        <filter id="wire-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0f172a" floodOpacity="0.25" />
+                        </filter>
+                    </defs>
+
+                    {/* Placed Circuit Wires */}
                     {wires.map((wire) => {
                         const start = getWorldPin(wire.from);
                         const end = getWorldPin(wire.to);
                         if (!start || !end) return null;
-                        const direction = end.x >= start.x ? 1 : -1;
-                        const tangent = Math.min(110, Math.max(24, Math.abs(end.x - start.x) * 0.38));
-                        const d = `M ${start.x} ${start.y} C ${start.x + tangent * direction} ${start.y}, ${end.x - tangent * direction} ${end.y}, ${end.x} ${end.y}`;
-                        const color = selectedWireId === wire.id ? '#f59e0b' : (wire.color || '#e53935');
+                        const d = calculateWireCurve(start, end);
+                        const isSelected = selectedWireId === wire.id;
+                        const color = wire.color || '#ef4444';
+
                         return (
-                            <g key={wire.id}>
-                                <path d={d} className="canvas-wire-underlay" pointerEvents="none" />
-                                <path d={d} className={`canvas-wire-path ${selectedWireId === wire.id ? 'selected' : ''}`} style={{ stroke: color }} pointerEvents="stroke" onClick={(event) => { event.stopPropagation(); setSelectedWireId(wire.id); onSelectComponent(null); }} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onDeleteWire(wire.id); setSelectedWireId(null); }} />
-                                <circle cx={start.x} cy={start.y} r="3.5" fill={color} stroke="#fff" strokeWidth="1" pointerEvents="none" />
-                                <circle cx={end.x} cy={end.y} r="3.5" fill={color} stroke="#fff" strokeWidth="1" pointerEvents="none" />
+                            <g key={wire.id} className={`canvas-wire-group ${isSelected ? 'selected' : ''}`}>
+                                {/* Shadow and Underlay */}
+                                <path d={d} className="canvas-wire-underlay" filter="url(#wire-shadow)" pointerEvents="none" />
+                                {isSelected && (
+                                    <path d={d} className="canvas-wire-halo" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" fill="none" opacity="0.6" pointerEvents="none" />
+                                )}
+                                {/* Main Colored Jumper Wire */}
+                                <path
+                                    d={d}
+                                    className={`canvas-wire-path ${isSelected ? 'selected' : ''}`}
+                                    style={{ stroke: isSelected ? '#f59e0b' : color }}
+                                    pointerEvents="stroke"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        setSelectedWireId(wire.id);
+                                        onSelectComponent(null);
+                                    }}
+                                    onContextMenu={(event) => {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                        onDeleteWire(wire.id);
+                                        setSelectedWireId(null);
+                                    }}
+                                />
+                                {/* Metallic Jumper Pin Contacts */}
+                                <circle cx={start.x} cy={start.y} r="3.5" fill={color} stroke="#fff" strokeWidth="1.2" pointerEvents="none" />
+                                <circle cx={end.x} cy={end.y} r="3.5" fill={color} stroke="#fff" strokeWidth="1.2" pointerEvents="none" />
                             </g>
                         );
                     })}
+
+                    {/* Active Rubber-banding Live Wire Preview */}
+                    {pendingWirePin && (() => {
+                        const start = getWorldPin(pendingWirePin);
+                        if (!start) return null;
+                        const targetPoint = hoveredTargetPin ? getWorldPin(hoveredTargetPin) : mouseWorldPos;
+                        if (!targetPoint) return null;
+                        const d = calculateWireCurve(start, targetPoint);
+
+                        return (
+                            <g className="canvas-pending-wire-group" pointerEvents="none">
+                                <path d={d} className="canvas-wire-underlay" strokeWidth="7" opacity="0.5" />
+                                <path d={d} className="canvas-wire-path pending-preview" style={{ stroke: wireColor }} strokeDasharray="5 3" />
+                                <circle cx={start.x} cy={start.y} r="4.5" fill={wireColor} stroke="#fff" strokeWidth="1.5" />
+                                <circle cx={targetPoint.x} cy={targetPoint.y} r="5" fill="#fff" stroke={wireColor} strokeWidth="2.5" />
+                            </g>
+                        );
+                    })()}
                 </svg>
 
+                {/* Placed Hardware Components */}
                 {placedComponents.map((component) => {
-                    // const legacy = componentLibrary.find((item) => item.id === component.componentId);
-                    // const pins = convertLegacyPins(legacy?.pins);
                     const metrics = modelMetrics[component.instanceId];
                     const dimensions = modelSize(component.componentId, metrics);
                     return (
@@ -579,9 +932,10 @@ function CircuitCanvas({
                             selected={selectedComponentId === component.instanceId}
                             layout={layoutsByInstance[component.instanceId] ?? []}
                             dimensions={dimensions}
-                            wireMode={toolMode === 'wire'}
+                            wireMode={toolMode === 'wire' || Boolean(pendingWirePin)}
                             interactMode={toolMode === 'interact'}
                             pendingWirePin={pendingWirePin}
+                            hoveredTargetPin={hoveredTargetPin}
                             connectedPinKeys={connectedPinKeys}
                             onModelMetrics={handleModelMetrics}
                             onSelect={onSelectComponent}
@@ -590,31 +944,40 @@ function CircuitCanvas({
                             onRotate={onRotateComponent}
                             onDoubleClick={onDoubleClickComponent}
                             onPinClick={handlePinClick}
+                            onPinHover={setHoveredTargetPin}
                         />
                     );
                 })}
             </div>
 
+            {/* Empty State */}
             {placedComponents.length === 0 && (
                 <div className="canvas-empty-state">
-                    <div className="canvas-empty-icon"><Plus size={23} /></div>
-                    <h2>Start designing your circuit</h2>
-                    <p>Add a component, then select the component itself or click its physical pins to create a wire.</p>
+                    <div className="canvas-empty-icon"><Plus size={24} /></div>
+                    <h2>Start Designing Your Circuit</h2>
+                    <p>Add components from the library. Click any pin or breadboard hole directly to draw jumper wires, and scroll with the mouse to zoom in and out.</p>
                 </div>
             )}
 
-            {pendingWirePin && <div className="canvas-wire-status">Source pin selected. Choose a destination pin, or press Esc to cancel.</div>}
+            {/* Pending Wire Status Banner */}
+            {pendingWirePin && (
+                <div className="canvas-wire-status">
+                    <span className="pulsing-dot" />
+                    <strong>Source pin selected.</strong> Choose a destination pin or breadboard hole, or press Esc to cancel.
+                </div>
+            )}
 
+            {/* Connectivity Graph Inspector Bar */}
             <div className="canvas-circuit-report" onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
                 <div className="canvas-circuit-report-bar">
                     <div className="canvas-circuit-report-stats">
                         <span className="canvas-circuit-report-heading">
                             {connectivity.danglingWireCount > 0 ? <AlertTriangle size={13} /> : <Cable size={13} />}
-                            Circuit connectivity
+                            Circuit Connectivity
                         </span>
                         <span>{connectivity.connectedNetCount} net{connectivity.connectedNetCount === 1 ? '' : 's'}</span>
                         <span>{wires.length} jumper{wires.length === 1 ? '' : 's'}</span>
-                        <span>{connectivity.breadboardContactCount} physical pin contacts</span>
+                        <span>{connectivity.breadboardContactCount} breadboard contacts</span>
                         {connectivity.danglingWireCount > 0 && <span className="circuit-report-warning">{connectivity.danglingWireCount} dangling</span>}
                     </div>
                     <div className="canvas-circuit-report-actions">
@@ -622,14 +985,16 @@ function CircuitCanvas({
                             {showCircuitGraph ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
                             {showCircuitGraph ? 'Hide' : 'Details'}
                         </button>
-                        <button type="button" onClick={exportNetlist} title="Export the circuit connections as a JSON netlist"><Download size={13} /> Export</button>
+                        <button type="button" onClick={exportNetlist} title="Export the circuit connections as a JSON netlist">
+                            <Download size={13} /> Export
+                        </button>
                     </div>
                 </div>
                 {showCircuitGraph && (
                     <div className="canvas-circuit-report-details">
-                        <div className="canvas-circuit-report-details-title">Derived connection graph <span>not a simulation</span></div>
+                        <div className="canvas-circuit-report-details-title">Derived Connection Graph <span>electrical nets</span></div>
                         {connectivity.nets.length === 0 ? (
-                            <p className="canvas-circuit-report-empty">No pins are connected across components yet. Use Wire mode or insert component pins into connected breadboard holes.</p>
+                            <p className="canvas-circuit-report-empty">No pins are connected across components yet. Connect pins using jumper wires or place components directly into connected breadboard holes.</p>
                         ) : connectivity.nets.map((net) => {
                             const componentPins = net.members.filter((member) => !member.isBreadboardHole);
                             const holePins = net.members.filter((member) => member.isBreadboardHole);
@@ -641,7 +1006,7 @@ function CircuitCanvas({
                                     <div>
                                         <span>{componentLabels.join(' ↔ ') || 'Board contacts'}</span>
                                         {holePins.length > 0 && <small>{holePins.length} connected breadboard holes{holeLabels ? ` · ${holeLabels}${holePins.length > 5 ? ', …' : ''}` : ''}</small>}
-                                        <small>{[net.connectedByWire ? 'jumper' : '', net.connectedByBreadboard ? 'breadboard strip/contact' : ''].filter(Boolean).join(' + ')}</small>
+                                        <small>{[net.connectedByWire ? 'jumper' : '', net.connectedByBreadboard ? 'breadboard strip' : ''].filter(Boolean).join(' + ')}</small>
                                     </div>
                                 </div>
                             );
@@ -654,10 +1019,20 @@ function CircuitCanvas({
                 )}
             </div>
 
+            {/* Bottom Right Zoom & View Controls */}
             <div className="canvas-controls" onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-                <button type="button" onClick={() => setZoom((value) => Math.max(50, value - 10))} disabled={zoom <= 50} title="Zoom out"><Minus size={15} /></button>
-                <button type="button" className="canvas-zoom-level" onClick={() => { setZoom(100); setPan({ x: 0, y: 0 }); }} title="Reset zoom and position">{zoom}%</button>
-                <button type="button" onClick={() => setZoom((value) => Math.min(160, value + 10))} disabled={zoom >= 160} title="Zoom in"><Plus size={15} /></button>
+                <button type="button" onClick={() => setZoom((value) => Math.max(30, value - 15))} disabled={zoom <= 30} title="Zoom out (Mouse scroll down)">
+                    <Minus size={15} />
+                </button>
+                <button type="button" className="canvas-zoom-level" onClick={() => { setZoom(100); setPan({ x: 0, y: 0 }); }} title="Reset to 100% zoom and position">
+                    {zoom}%
+                </button>
+                <button type="button" onClick={() => setZoom((value) => Math.min(260, value + 15))} disabled={zoom >= 260} title="Zoom in (Mouse scroll up)">
+                    <Plus size={15} />
+                </button>
+                <button type="button" onClick={handleFitToView} title="Fit all components into view">
+                    <Maximize2 size={14} />
+                </button>
             </div>
         </div>
     );

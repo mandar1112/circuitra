@@ -1,32 +1,57 @@
-"""FastAPI application entry point for Circuitra."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import get_settings
-from app.routers.health import router as health_router
+from .config import settings
+from .db import init_db
+from .routers import agents, ai, components, core, hardware, projects
 
-settings = get_settings()
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    settings.projects_dir.mkdir(parents=True, exist_ok=True)
+    init_db()
+    yield
+
 
 app = FastAPI(
-    title=settings.service_name,
-    version=settings.version,
+    title="Circuitra Backend",
+    summary="Local engineering services for Circuitra's IoT circuit workspace.",
     description=(
-        "Backend services for Circuitra, an AI-assisted IoT engineering platform. "
-        "The backend is developed independently from the frontend."
+        "Project storage, component catalogue, multi-agent component selection, AI circuit planning, firmware code generation, "
+        "Arduino CLI compilation/upload, serial port discovery and read-only serial monitoring. "
+        "Circuit plans are drafts; this service does not claim electrical validation or simulation."
     ),
-    docs_url="/docs",
-    redoc_url="/redoc",
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
-app.include_router(health_router, prefix=settings.api_prefix)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept"],
+)
+
+app.include_router(core.router)
+app.include_router(projects.router)
+app.include_router(components.router)
+app.include_router(ai.router)
+app.include_router(agents.router)
+app.include_router(hardware.router)
 
 
-@app.get("/", tags=["service"], summary="API welcome")
-def root() -> dict[str, str]:
-    """Provide a small service landing response."""
+@app.get("/", tags=["system"])
+def root() -> dict:
     return {
-        "service": settings.service_name,
+        "service": "Circuitra Backend",
         "status": "running",
+        "version": app.version,
         "docs": "/docs",
-        "health": f"{settings.api_prefix}/health",
+        "health": "/api/health"
     }
