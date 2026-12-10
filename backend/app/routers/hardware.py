@@ -5,15 +5,19 @@ from contextlib import suppress
 
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 
-from ..schemas import BuildRequest, UploadRequest
-from ..services.toolchain import arduino_cli_status, build_project, serial_ports, upload_project
-
+from ..schemas import BuildRequest, CompileEditorRequest, UploadRequest
+from ..services.toolchain import ( arduino_cli_status, build_project, compile_editor_files, serial_ports, upload_project)
 router = APIRouter(prefix="/api", tags=["toolchain and hardware"])
 
 
 @router.get("/toolchains/arduino")
 def arduino_status() -> dict:
     return arduino_cli_status()
+
+
+@router.post("/toolchains/arduino/compile-editor")
+def compile_editor(request: CompileEditorRequest) -> dict:
+    return compile_editor_files(request.fqbn, request.files)
 
 
 @router.get("/hardware/ports")

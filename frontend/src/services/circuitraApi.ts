@@ -86,6 +86,24 @@ export interface ComponentSelectionResult {
     nextStep: string;
 }
 
+export interface EditorCompileFile {
+    name: string;
+    content: string;
+    language: 'ino' | 'cpp' | 'h' | 'c' | 'txt';
+}
+
+export interface EditorCompileResponse {
+    success: boolean;
+    fqbn: string;
+    exitCode: number;
+    stdout: string;
+    stderr: string;
+    command: string[];
+    artifactDirectory: string;
+    message: string;
+}
+
+
 const configuredBase = (import.meta.env.VITE_CIRCUITRA_API_URL ?? '').trim();
 export const CIRCUITRA_API_BASE = (configuredBase || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 
@@ -144,4 +162,15 @@ export function selectComponents(
             ...(clarificationResponse ? { clarificationResponse } : {}),
         }),
     });
+}
+
+
+export function compileEditorCode(fqbn: string, files: EditorCompileFile[] ): Promise<EditorCompileResponse> {
+    return requestJson<EditorCompileResponse>(
+        '/api/toolchains/arduino/compile-editor',
+        {
+            method: 'POST',
+            body: JSON.stringify({ fqbn, files }),
+        },
+    );
 }

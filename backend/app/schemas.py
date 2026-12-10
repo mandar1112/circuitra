@@ -93,6 +93,10 @@ class BuildRequest(StrictRequest):
     fqbn: str | None = Field(default=None, max_length=240)
 
 
+class CompileEditorRequest(BuildRequest):
+    files: list[CodeFileUpsert] = Field(min_length=1, max_length=100)
+
+
 class UploadRequest(BuildRequest):
     port: str = Field(min_length=1, max_length=300)
     baud_rate: int = Field(default=115200, ge=300, le=2_000_000)

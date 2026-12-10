@@ -4,8 +4,8 @@ import json
 
 from fastapi.testclient import TestClient
 
-from app.config import settings
-from app.main import app
+from backend.app.config import settings
+from backend.app.main import app
 
 
 def test_health_and_catalogue(monkeypatch, tmp_path):

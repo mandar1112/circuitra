@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from app.config import settings
-from app.services.ai import AIService
+from backend.app.config import settings
+from backend.app.services.ai import AIService
 
 
 class FakeResponse:

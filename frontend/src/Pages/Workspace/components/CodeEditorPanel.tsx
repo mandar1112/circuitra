@@ -1,9 +1,27 @@
+
 import { useEffect, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
-import { AlertTriangle, Check, CheckCircle2, Code2, Copy, Download, FileCode2, FilePlus2, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+    AlertTriangle,
+    Check,
+    CheckCircle2,
+    Code2,
+    Copy,
+    Cpu,
+    Download,
+    FileCode2,
+    FilePlus2,
+    LoaderCircle,
+    Save,
+    ShieldCheck,
+    Terminal,
+    Trash2,
+} from 'lucide-react';
+import { compileEditorCode, type EditorCompileResponse } from '../../../services/circuitraApi';
 import type { WorkspaceState, WorkspaceCodeFile } from '../../../types/workspace';
-import { languageFromFileName, starterContentForFile } from '../../../data/codeTemplates';
+import { starterContentForFile } from '../../../data/codeTemplates';
 import './CodeEditorPanel.css';
+
 
 interface CodeEditorPanelProps {
     workspace: WorkspaceState;
@@ -16,6 +34,19 @@ interface CodeCheckResult {
     message: string;
 }
 
+const FILE_FORMATS: {
+    language: WorkspaceCodeFile['language'];
+    extension: string;
+    label: string;
+}[] = [
+    { language: 'ino', extension: '.ino', label: 'Arduino' },
+    { language: 'cpp', extension: '.cpp', label: 'C++' },
+    { language: 'h', extension: '.h', label: 'Header' },
+    { language: 'c', extension: '.c', label: 'C' },
+    { language: 'txt', extension: '.txt', label: 'Text' },
+];
+
+
 function stripCommentsAndStrings(source: string): string {
     const output: string[] = [];
     let index = 0;
@@ -27,34 +58,79 @@ function stripCommentsAndStrings(source: string): string {
         const next = source[index + 1];
 
         if (mode === 'line-comment') {
-            if (current === '\n') { output.push('\n'); mode = 'code'; }
-            else output.push(' ');
-            index += 1;
-            continue;
-        }
-        if (mode === 'block-comment') {
-            if (current === '*' && next === '/') { output.push('  '); index += 2; mode = 'code'; continue; }
-            output.push(current === '\n' ? '\n' : ' ');
-            index += 1;
-            continue;
-        }
-        if (mode === 'double-string' || mode === 'single-string') {
-            if (current === '\n') output.push('\n');
-            else output.push(' ');
-            if (escaped) escaped = false;
-            else if (current === '\\') escaped = true;
-            else if ((mode === 'double-string' && current === '"') || (mode === 'single-string' && current === "'")) mode = 'code';
+            if (current === '\n') {
+                output.push('\n');
+                mode = 'code';
+            } else {
+                output.push(' ');
+            }
             index += 1;
             continue;
         }
 
-        if (current === '/' && next === '/') { output.push('  '); index += 2; mode = 'line-comment'; continue; }
-        if (current === '/' && next === '*') { output.push('  '); index += 2; mode = 'block-comment'; continue; }
-        if (current === '"') { output.push(' '); index += 1; mode = 'double-string'; escaped = false; continue; }
-        if (current === "'") { output.push(' '); index += 1; mode = 'single-string'; escaped = false; continue; }
+        if (mode === 'block-comment') {
+            if (current === '*' && next === '/') {
+                output.push('  ');
+                index += 2;
+                mode = 'code';
+                continue;
+            }
+            output.push(current === '\n' ? '\n' : ' ');
+            index += 1;
+            continue;
+        }
+
+        if (mode === 'double-string' || mode === 'single-string') {
+            if (current === '\n') output.push('\n');
+            else output.push(' ');
+
+            if (escaped) escaped = false;
+            else if (current === '\\') escaped = true;
+            else if (
+                (mode === 'double-string' && current === '"') ||
+                (mode === 'single-string' && current === "'")
+            ) {
+                mode = 'code';
+            }
+
+            index += 1;
+            continue;
+        }
+
+        if (current === '/' && next === '/') {
+            output.push('  ');
+            index += 2;
+            mode = 'line-comment';
+            continue;
+        }
+
+        if (current === '/' && next === '*') {
+            output.push('  ');
+            index += 2;
+            mode = 'block-comment';
+            continue;
+        }
+
+        if (current === '"') {
+            output.push(' ');
+            index += 1;
+            mode = 'double-string';
+            escaped = false;
+            continue;
+        }
+
+        if (current === "'") {
+            output.push(' ');
+            index += 1;
+            mode = 'single-string';
+            escaped = false;
+            continue;
+        }
+
         output.push(current);
         index += 1;
     }
+
     return output.join('');
 }
 
@@ -65,47 +141,91 @@ function checkCode(file: WorkspaceCodeFile): CodeCheckResult {
 
     const stripped = stripCommentsAndStrings(file.content);
     const stack: string[] = [];
-    const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+    const pairs: Record<string, string> = {
+        ')': '(',
+        ']': '[',
+        '}': '{',
+    };
 
     for (let index = 0; index < stripped.length; index += 1) {
         const char = stripped[index];
+
         if (char === '(' || char === '[' || char === '{') {
             stack.push(char);
         } else if (char === ')' || char === ']' || char === '}') {
             if (stack.pop() !== pairs[char]) {
-                return { kind: 'error', message: `Unexpected '${char}' near character ${index + 1}.` };
+                return {
+                    kind: 'error',
+                    message: `Unexpected '${char}' near character ${index + 1}.`,
+                };
             }
         }
     }
 
     if (stack.length > 0) {
-        return { kind: 'error', message: `Missing closing '${stack[stack.length - 1] === '(' ? ')' : stack[stack.length - 1] === '[' ? ']' : '}'}'.` };
+        const last = stack[stack.length - 1];
+        const closing = last === '(' ? ')' : last === '[' ? ']' : '}';
+
+        return {
+            kind: 'error',
+            message: `Missing closing '${closing}'.`,
+        };
     }
 
     if (file.language === 'ino') {
-        const missing = ['setup', 'loop'].filter((name) => !new RegExp(`\\bvoid\\s+${name}\\s*\\(`).test(stripped));
+        const missing = ['setup', 'loop'].filter(
+            (name) => !new RegExp(`\\bvoid\\s+${name}\\s*\\(`).test(stripped)
+        );
+
         if (missing.length > 0) {
-            return { kind: 'warning', message: `Arduino sketch usually needs ${missing.map((name) => `void ${name}()`).join(' and ')}.` };
+            return {
+                kind: 'warning',
+                message: `Arduino sketch usually needs ${missing.map((name) => `void ${name}()`).join(' and ')}.`,
+            };
         }
     }
 
-    return { kind: 'success', message: 'Basic delimiter checks passed. This is not a compiler or electrical simulation.' };
-}
-
-function makeNewFileName(rawName: string, files: WorkspaceCodeFile[]): string | null {
-    const trimmed = rawName.trim().replace(/[\\/:*?"<>|]/g, '');
-    if (!trimmed || !trimmed.includes('.')) return null;
-    if (files.some((file) => file.name.toLowerCase() === trimmed.toLowerCase())) return null;
-    return trimmed;
+    return {
+        kind: 'success',
+        message: 'Basic delimiter checks passed. This is not a compiler or electrical simulation.',
+    };
 }
 
 function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEditorPanelProps) {
     const files = workspace.codeFiles?.length ? workspace.codeFiles : [];
     const activeFile = files.find((file) => file.id === workspace.activeCodeFileId) ?? files[0];
+
     const saveProjectRef = useRef(onSaveProject);
+
     const [feedback, setFeedback] = useState<CodeCheckResult | null>(null);
     const [clipboardMessage, setClipboardMessage] = useState('');
     const [cursor, setCursor] = useState({ line: 1, column: 1 });
+
+    const [newFileOpen, setNewFileOpen] = useState(false);
+    const [newFileBaseName, setNewFileBaseName] = useState('');
+    const [newFileLanguage, setNewFileLanguage] = useState<WorkspaceCodeFile['language']>('ino');
+
+    const [compileBusy, setCompileBusy] = useState(false);
+    const [compileResult, setCompileResult] = useState<EditorCompileResponse | null>(null);
+    const [compileError, setCompileError] = useState('');
+
+    // Arduino CLI targets currently configured by the backend.
+    const [selectedFqbn, setSelectedFqbn] = useState('arduino:avr:uno');
+
+    const boardTargets: Record<string, string> = {
+        'board-arduino-uno': 'arduino:avr:uno',
+    };
+
+    const detectedBoards = workspace.placedComponents.filter(
+        (component) => component.componentId.startsWith('board-')
+    );
+
+    const detectedBoardId =
+        detectedBoards.length === 1 ? detectedBoards[0].componentId : null;
+
+    const detectedBoardFqbn = detectedBoardId
+        ? boardTargets[detectedBoardId]
+        : undefined;
 
     useEffect(() => {
         setFeedback(null);
@@ -116,39 +236,84 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
         saveProjectRef.current = onSaveProject;
     }, [onSaveProject]);
 
-
-    const updateWorkspace = (nextFiles: WorkspaceCodeFile[], activeId = workspace.activeCodeFileId ?? nextFiles[0]?.id ?? null) => {
-        onWorkspaceChange({ ...workspace, codeFiles: nextFiles, activeCodeFileId: activeId });
+    const updateWorkspace = (
+        nextFiles: WorkspaceCodeFile[],
+        activeId = workspace.activeCodeFileId ?? nextFiles[0]?.id ?? null
+    ) => {
+        onWorkspaceChange({
+            ...workspace,
+            codeFiles: nextFiles,
+            activeCodeFileId: activeId,
+        });
     };
 
     const handleSelectFile = (fileId: string) => {
-        onWorkspaceChange({ ...workspace, activeCodeFileId: fileId });
+        onWorkspaceChange({
+            ...workspace,
+            activeCodeFileId: fileId,
+        });
     };
 
     const handleContentChange = (content: string) => {
         if (!activeFile) return;
-        updateWorkspace(files.map((file) => file.id === activeFile.id ? { ...file, content } : file), activeFile.id);
+
+        updateWorkspace(
+            files.map((file) =>
+                file.id === activeFile.id ? { ...file, content } : file
+            ),
+            activeFile.id
+        );
+
         setFeedback(null);
         setClipboardMessage('');
     };
 
-
     const handleCreateFile = () => {
-        const entered = window.prompt('New source file name (for example: sensors.h)', 'sensors.h');
-        if (entered === null) return;
-        const name = makeNewFileName(entered, files);
-        if (!name) {
-            window.alert('Choose a unique file name with an extension, such as main.cpp or sensors.h.');
+        setNewFileBaseName('');
+        setNewFileLanguage('ino');
+        setNewFileOpen(true);
+    };
+
+    const handleConfirmCreateFile = () => {
+        const baseName = newFileBaseName
+            .trim()
+            .replace(/[\\/:*?"<>|.]/g, '');
+
+        if (!baseName) {
+            window.alert('Please enter a valid file name.');
             return;
         }
+
+        const format = FILE_FORMATS.find(
+            (item) => item.language === newFileLanguage
+        );
+
+        if (!format) return;
+
+        const name = `${baseName}${format.extension}`;
+
+        if (
+            files.some(
+                (file) => file.name.toLowerCase() === name.toLowerCase()
+            )
+        ) {
+            window.alert('A file with this name already exists.');
+            return;
+        }
+
         const newFile: WorkspaceCodeFile = {
-            id: `${name}-${Date.now()}`,
+            id: `${name}-${crypto.randomUUID()}`,
             name,
-            language: languageFromFileName(name),
+            language: newFileLanguage,
             content: starterContentForFile(name),
         };
+
         updateWorkspace([...files, newFile], newFile.id);
+
+        setNewFileOpen(false);
+        setNewFileBaseName('');
         setFeedback(null);
+        setClipboardMessage('');
     };
 
     const handleDeleteFile = () => {
@@ -156,56 +321,92 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
             window.alert('A project must keep at least one source file.');
             return;
         }
-        if (!window.confirm(`Delete ${activeFile.name} from this project?`)) return;
-        const nextFiles = files.filter((file) => file.id !== activeFile.id);
+
+        if (!window.confirm(`Delete ${activeFile.name} from this project?`)) {
+            return;
+        }
+
+        const nextFiles = files.filter(
+            (file) => file.id !== activeFile.id
+        );
+
         updateWorkspace(nextFiles, nextFiles[0]?.id ?? null);
         setFeedback(null);
     };
 
     const handleCopy = async () => {
         if (!activeFile) return;
+
         try {
             await navigator.clipboard.writeText(activeFile.content);
             setClipboardMessage('Copied source to clipboard.');
         } catch {
-            setClipboardMessage('Clipboard access is unavailable. Select the editor text and copy it manually.');
+            setClipboardMessage(
+                'Clipboard access is unavailable. Select the editor text and copy it manually.'
+            );
         }
     };
 
     const handleDownload = () => {
         if (!activeFile) return;
-        const blob = new Blob([activeFile.content], { type: 'text/plain;charset=utf-8' });
+
+        const blob = new Blob([activeFile.content], {
+            type: 'text/plain;charset=utf-8',
+        });
+
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
+
         link.href = url;
         link.download = activeFile.name;
+
         document.body.appendChild(link);
         link.click();
         link.remove();
+
         URL.revokeObjectURL(url);
+
         setClipboardMessage(`Exported ${activeFile.name}.`);
     };
 
     const handleEditorMount: OnMount = (editor, monaco) => {
         const currentPosition = editor.getPosition();
+
         if (currentPosition) {
-            setCursor({ line: currentPosition.lineNumber, column: currentPosition.column });
+            setCursor({
+                line: currentPosition.lineNumber,
+                column: currentPosition.column,
+            });
         }
+
         editor.onDidChangeCursorPosition(({ position }) => {
-            setCursor({ line: position.lineNumber, column: position.column });
+            setCursor({
+                line: position.lineNumber,
+                column: position.column,
+            });
         });
-        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-            saveProjectRef.current();
-            setClipboardMessage('Project save requested.');
-        });
+
+        editor.addCommand(
+            monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
+            () => {
+                saveProjectRef.current();
+                setClipboardMessage('Project save requested.');
+            }
+        );
     };
 
-    const handleEditorBeforeMount = (monaco: typeof import('monaco-editor')) => {
+    const handleEditorBeforeMount = (
+        monaco: typeof import('monaco-editor')
+    ) => {
         monaco.editor.defineTheme('circuitra-dark', {
             base: 'vs-dark',
             inherit: true,
             rules: [
-                { token: 'comment', foreground: '71839D', fontStyle: 'italic' },
+                {
+                    token: 'comment',
+                    foreground: '71839D',
+                    fontStyle: 'italic',
+                },
                 { token: 'keyword', foreground: 'C792EA' },
                 { token: 'string', foreground: 'C3E88D' },
                 { token: 'number', foreground: 'F78C6C' },
@@ -228,36 +429,335 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
         });
     };
 
+    const newFileDialog = newFileOpen ? (
+        <div
+            className="code-file-dialog-overlay"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                    setNewFileOpen(false);
+                }
+            }}
+        >
+            <div
+                className="code-file-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="new-file-title"
+            >
+                <h3 id="new-file-title">Create source file</h3>
+                <p>Choose a filename and programming language.</p>
+
+                <label htmlFor="new-file-name">File name</label>
+
+                <input
+                    id="new-file-name"
+                    type="text"
+                    value={newFileBaseName}
+                    onChange={(event) =>
+                        setNewFileBaseName(event.target.value)
+                    }
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                            handleConfirmCreateFile();
+                        }
+
+                        if (event.key === 'Escape') {
+                            setNewFileOpen(false);
+                        }
+                    }}
+                    placeholder="e.g. sensors"
+                    autoFocus
+                />
+
+                <label htmlFor="new-file-format">File format</label>
+
+                <select
+                    id="new-file-format"
+                    value={newFileLanguage}
+                    onChange={(event) =>
+                        setNewFileLanguage(
+                            event.target.value as WorkspaceCodeFile['language']
+                        )
+                    }
+                >
+                    {FILE_FORMATS.map((format) => (
+                        <option
+                            key={format.language}
+                            value={format.language}
+                        >
+                            {format.extension} — {format.label}
+                        </option>
+                    ))}
+                </select>
+
+                <div className="code-file-dialog-preview">
+                    File will be created as:{' '}
+                    <strong>
+                        {newFileBaseName.trim() || 'filename'}
+                        {
+                            FILE_FORMATS.find(
+                                (item) =>
+                                    item.language === newFileLanguage
+                            )?.extension
+                        }
+                    </strong>
+                </div>
+
+                <div className="code-file-dialog-actions">
+                    <button
+                        type="button"
+                        onClick={() => setNewFileOpen(false)}
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={handleConfirmCreateFile}
+                    >
+                        <FilePlus2 size={14} />
+                        Create file
+                    </button>
+                </div>
+            </div>
+        </div>
+    ) : null;
+
     if (!activeFile) {
-        return <div className="code-editor-empty"><Code2 size={28} /><h3>No source file</h3><p>Create a firmware file to start coding.</p><button type="button" onClick={handleCreateFile}><FilePlus2 size={15} /> New file</button></div>;
+        return (
+            <>
+                <div className="code-editor-empty">
+                    <Code2 size={28} />
+                    <h3>No source file</h3>
+                    <p>Create a firmware file to start coding.</p>
+
+                    <button
+                        type="button"
+                        onClick={handleCreateFile}
+                    >
+                        <FilePlus2 size={15} />
+                        New file
+                    </button>
+                </div>
+
+                {newFileDialog}
+            </>
+        );
     }
+
+    const handleCompile = async () => {
+        setCompileError('');
+        setCompileResult(null);
+
+        if (detectedBoards.length > 1) {
+            setCompileError(
+                'Multiple boards detected. Keep only one board on the circuit.'
+            );
+            return;
+        }
+
+        if (detectedBoardId && !detectedBoardFqbn) {
+            setCompileError(
+                `The placed board (${detectedBoardId}) is not supported by the configured compiler yet.`
+            );
+            return;
+        }
+
+        if (detectedBoardFqbn && detectedBoardFqbn !== selectedFqbn) {
+            setCompileError(
+                'Selected compiler target does not match the board placed on the circuit.'
+            );
+            return;
+        }
+
+        const sourceFiles = files
+            .filter((file) => ['ino', 'cpp', 'h', 'c'].includes(file.language))
+            .map((file) => ({
+                name: file.name,
+                content: file.content,
+                language: file.language,
+            }));
+
+        if (!sourceFiles.some((file) => file.language === 'ino')) {
+            setCompileError('Your project needs at least one Arduino .ino file.');
+            return;
+        }
+
+        try {
+            setCompileBusy(true);
+            const result = await compileEditorCode(selectedFqbn, sourceFiles);
+            setCompileResult(result);
+
+            if (!result.success) {
+                setCompileError(result.message || 'Compilation failed.');
+            }
+        } catch (error) {
+            setCompileError(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to connect to the compiler.'
+            );
+        } finally {
+            setCompileBusy(false);
+        }
+    };
 
     return (
         <div className="code-editor-panel">
+            {newFileDialog}
+
             <div className="code-editor-titlebar">
                 <div className="code-editor-title">
-                    <div className="code-editor-title-icon"><Code2 size={16} /></div>
-                    <div><strong>Firmware</strong><span>Source files saved with this Circuitra project</span></div>
+                    <div className="code-editor-title-icon">
+                        <Code2 size={16} />
+                    </div>
+
+                    <div>
+                        <strong>Firmware</strong>
+                        <span>
+                            Source files saved with this Circuitra project
+                        </span>
+                    </div>
                 </div>
+
                 <div className="code-editor-actions">
-                    <button type="button" onClick={() => void handleCopy()} title="Copy current source"><Copy size={14} /><span>Copy</span></button>
-                    <button type="button" onClick={handleDownload} title="Export current source file"><Download size={14} /><span>Export</span></button>
-                    <button type="button" className="code-check-button" onClick={() => setFeedback(checkCode(activeFile))} title="Run basic frontend checks"><ShieldCheck size={14} /><span>Check</span></button>
+                    <button
+                        type="button"
+                        onClick={() => void handleCopy()}
+                        title="Copy current source"
+                    >
+                        <Copy size={14} />
+                        <span>Copy</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleDownload}
+                        title="Export current source file"
+                    >
+                        <Download size={14} />
+                        <span>Export</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className="code-check-button"
+                        onClick={() => setFeedback(checkCode(activeFile))}
+                        title="Run basic frontend checks"
+                    >
+                        <ShieldCheck size={14} />
+                        <span>Check</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className="code-compile-button"
+                        onClick={() => void handleCompile()}
+                        disabled={compileBusy}
+                        title="Compile firmware using Arduino CLI"
+                    >
+                        {compileBusy ? (
+                            <LoaderCircle size={14} className="compiler-spinner" />
+                        ) : (
+                            <Terminal size={14} />
+                        )}
+                        <span>{compileBusy ? 'Compiling...' : 'Compile'}</span>
+                    </button>
                 </div>
             </div>
 
-            <div className="code-file-tabs" role="tablist" aria-label="Firmware files">
+            <div className="code-target-toolbar">
+                <div className="code-target-info">
+                    <Cpu size={16} />
+                    <div>
+                        <strong>Build target</strong>
+                        <span>
+                            {detectedBoardId
+                                ? detectedBoardId === 'board-arduino-uno'
+                                    ? 'Arduino Uno R3 detected'
+                                    : `${detectedBoardId} detected · toolchain unavailable`
+                                : 'No board placed · target compilation'}
+                        </span>
+                    </div>
+                </div>
+
+                <select
+                    aria-label="Compiler target board"
+                    value={selectedFqbn}
+                    onChange={(event) => {
+                        setSelectedFqbn(event.target.value);
+                        setCompileError('');
+                        setCompileResult(null);
+                    }}
+                >
+                    <option value="arduino:avr:uno">Arduino Uno R3</option>
+                    <option value="__unsupported__" disabled>
+                        More board toolchains coming soon
+                    </option>
+                </select>
+            </div>
+
+            <div
+                className="code-file-tabs"
+                role="tablist"
+                aria-label="Firmware files"
+            >
                 {files.map((file) => (
-                    <button type="button" role="tab" aria-selected={file.id === activeFile.id} key={file.id} className={`code-file-tab ${file.id === activeFile.id ? 'active' : ''}`} onClick={() => handleSelectFile(file.id)}>
-                        <FileCode2 size={14} /><span>{file.name}</span>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={file.id === activeFile.id}
+                        key={file.id}
+                        className={`code-file-tab ${
+                            file.id === activeFile.id ? 'active' : ''
+                        }`}
+                        onClick={() => handleSelectFile(file.id)}
+                    >
+                        <FileCode2 size={14} />
+                        <span>{file.name}</span>
                     </button>
                 ))}
-                <button type="button" className="code-new-file-button" onClick={handleCreateFile} title="Create source file" aria-label="Create source file"><FilePlus2 size={15} /></button>
+
+                <button
+                    type="button"
+                    className="code-new-file-button"
+                    onClick={handleCreateFile}
+                    title="Create source file"
+                    aria-label="Create source file"
+                >
+                    <FilePlus2 size={15} />
+                </button>
             </div>
 
             <div className="code-file-toolbar">
-                <div><span className="code-language-dot" />{activeFile.language === 'ino' ? 'Arduino' : activeFile.language === 'cpp' ? 'C / C++' : activeFile.language === 'h' ? 'Header' : 'Text'}<span className="code-path">/ {activeFile.name}</span></div>
-                <button type="button" onClick={handleDeleteFile} disabled={files.length <= 1} title={files.length <= 1 ? 'Keep at least one source file' : 'Delete current file'}><Trash2 size={13} /> Delete file</button>
+                <div>
+                    <span className="code-language-dot" />
+
+                    {
+                        FILE_FORMATS.find(
+                            (item) => item.language === activeFile.language
+                        )?.label ?? 'Text'
+                    }
+
+                    <span className="code-path">
+                        / {activeFile.name}
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={handleDeleteFile}
+                    disabled={files.length <= 1}
+                    title={
+                        files.length <= 1
+                            ? 'Keep at least one source file'
+                            : 'Delete current file'
+                    }
+                >
+                    <Trash2 size={13} />
+                    Delete file
+                </button>
             </div>
 
             <div className="code-editor-body">
@@ -266,12 +766,22 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
                         height="100%"
                         width="100%"
                         path={activeFile.id}
-                        language={activeFile.language === 'ino' || activeFile.language === 'cpp' || activeFile.language === 'h' ? 'cpp' : 'plaintext'}
+                        language={
+                            activeFile.language === 'ino' ||
+                            activeFile.language === 'cpp' ||
+                            activeFile.language === 'h'
+                                ? 'cpp'
+                                : activeFile.language === 'c'
+                                    ? 'c'
+                                    : 'plaintext'
+                        }
                         value={activeFile.content}
                         theme="circuitra-dark"
                         beforeMount={handleEditorBeforeMount}
                         onMount={handleEditorMount}
-                        onChange={(value) => handleContentChange(value ?? '')}
+                        onChange={(value) =>
+                            handleContentChange(value ?? '')
+                        }
                         options={{
                             automaticLayout: true,
                             fontSize: 13,
@@ -284,14 +794,20 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
                             glyphMargin: true,
                             folding: true,
                             bracketPairColorization: { enabled: true },
-                            guides: { indentation: true, bracketPairs: true },
+                            guides: {
+                                indentation: true,
+                                bracketPairs: true,
+                            },
                             renderLineHighlight: 'all',
                             scrollBeyondLastLine: false,
                             smoothScrolling: true,
                             wordWrap: 'off',
                             padding: { top: 12, bottom: 12 },
                             overviewRulerBorder: false,
-                            scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+                            scrollbar: {
+                                verticalScrollbarSize: 10,
+                                horizontalScrollbarSize: 10,
+                            },
                             contextmenu: true,
                             links: true,
                             readOnly: false,
@@ -300,10 +816,103 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
                 </div>
             </div>
 
+            <section className="compiler-terminal" aria-label="Compiler output">
+                <div className="compiler-terminal-header">
+                    <div>
+                        <Terminal size={15} />
+                        <strong>Compiler Output</strong>
+                        <span>Arduino CLI</span>
+                    </div>
+
+                    <span
+                        className={`compiler-status ${
+                            compileBusy
+                                ? 'running'
+                                : compileResult?.success
+                                    ? 'success'
+                                    : compileError || compileResult
+                                        ? 'failed'
+                                        : 'idle'
+                        }`}
+                    >
+                        {compileBusy
+                            ? 'Compiling'
+                            : compileResult?.success
+                                ? 'Build successful'
+                                : compileError || compileResult
+                                    ? 'Build failed'
+                                    : 'Ready'}
+                    </span>
+                </div>
+
+                <div className="compiler-terminal-body">
+                    {compileBusy && (
+                        <div className="compiler-terminal-empty">
+                            <LoaderCircle size={17} className="compiler-spinner" />
+                            Compiling firmware for {selectedFqbn}...
+                        </div>
+                    )}
+
+                    {!compileBusy && !compileResult && !compileError && (
+                        <div className="compiler-terminal-empty">
+                            Ready to compile. Select a target and click Compile.
+                        </div>
+                    )}
+
+                    {compileError && (
+                        <div className="compiler-message error" role="alert">
+                            <AlertTriangle size={15} />
+                            <span>{compileError}</span>
+                        </div>
+                    )}
+
+                    {compileResult?.success && (
+                        <div className="compiler-message success">
+                            <CheckCircle2 size={15} />
+                            <span>
+                                {compileResult.message || 'Compilation completed successfully.'}
+                            </span>
+                        </div>
+                    )}
+
+                    {compileResult?.stdout && (
+                        <pre className="compiler-log">{compileResult.stdout}</pre>
+                    )}
+
+                    {compileResult?.stderr && (
+                        <pre className="compiler-log compiler-stderr">
+                            {compileResult.stderr}
+                        </pre>
+                    )}
+
+                    {compileResult?.command?.length ? (
+                        <details className="compiler-command">
+                            <summary>Compiler command</summary>
+                            <code>{compileResult.command.join(' ')}</code>
+                        </details>
+                    ) : null}
+                </div>
+            </section>
+
             {(feedback || clipboardMessage) && (
-                <div className={`code-editor-feedback ${feedback?.kind ?? 'info'}`} role="status">
-                    {feedback?.kind === 'success' ? <CheckCircle2 size={14} /> : feedback?.kind === 'error' || feedback?.kind === 'warning' ? <AlertTriangle size={14} /> : <Check size={14} />}
-                    <span>{feedback?.message ?? clipboardMessage}</span>
+                <div
+                    className={`code-editor-feedback ${
+                        feedback?.kind ?? 'info'
+                    }`}
+                    role="status"
+                >
+                    {feedback?.kind === 'success' ? (
+                        <CheckCircle2 size={14} />
+                    ) : feedback?.kind === 'error' ||
+                      feedback?.kind === 'warning' ? (
+                        <AlertTriangle size={14} />
+                    ) : (
+                        <Check size={14} />
+                    )}
+
+                    <span>
+                        {feedback?.message ?? clipboardMessage}
+                    </span>
                 </div>
             )}
 
@@ -311,9 +920,21 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
                 <span>{activeFile.language.toUpperCase()}</span>
                 <span>UTF-8</span>
                 <span>LF</span>
-                <span>Ln {cursor.line}, Col {cursor.column}</span>
-                <span className="code-editor-status-note">Local editor · compiler not connected</span>
-                <button type="button" onClick={onSaveProject}><Save size={13} /> Save project</button>
+                <span>
+                    Ln {cursor.line}, Col {cursor.column}
+                </span>
+
+                <span className="code-editor-status-note">
+                    Arduino CLI · Ready
+                </span>
+
+                <button
+                    type="button"
+                    onClick={onSaveProject}
+                >
+                    <Save size={13} />
+                    Save project
+                </button>
             </footer>
         </div>
     );
