@@ -1,0 +1,212 @@
+/* AI firmware assistant */
+.firmware-ai-panel {
+    flex: 0 0 auto;
+    padding: 13px 14px;
+    background: #111b28;
+    border-bottom: 1px solid #29384b;
+    color: #dce7f5;
+}
+
+.firmware-ai-heading,
+.firmware-ai-title,
+.firmware-ai-actions,
+.firmware-ai-preview-heading,
+.firmware-ai-preview-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.firmware-ai-title {
+    justify-content: flex-start;
+    color: #b9a5ff;
+}
+
+.firmware-ai-title > div,
+.firmware-ai-preview-heading > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.firmware-ai-title strong,
+.firmware-ai-preview-heading strong {
+    color: #e5edfa;
+    font-size: 12px;
+}
+
+.firmware-ai-title span,
+.firmware-ai-preview-heading span {
+    color: #8fa2bb;
+    font-size: 11px;
+}
+
+.firmware-ai-status,
+.firmware-ai-draft-note {
+    font-size: 10px;
+    border-radius: 20px;
+    padding: 4px 8px;
+    background: #263447;
+    color: #a9bad0;
+}
+
+.firmware-ai-status.ready {
+    background: #1c3a32;
+    color: #8de0b5;
+}
+
+.firmware-ai-status.unavailable {
+    background: #3a2d2c;
+    color: #f1b0a7;
+}
+
+.firmware-ai-label {
+    display: block;
+    margin: 12px 0 6px;
+    color: #a9bfdc;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.firmware-ai-prompt {
+    display: block;
+    width: 100%;
+    min-height: 66px;
+    resize: vertical;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    color: #e2eaf5;
+    background: #0c131d;
+    border: 1px solid #35465d;
+    border-radius: 6px;
+    outline: none;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.firmware-ai-prompt:focus {
+    border-color: #8d78e8;
+    box-shadow: 0 0 0 2px rgb(141 120 232 / 14%);
+}
+
+.firmware-ai-prompt::placeholder {
+    color: #6f8199;
+}
+
+.firmware-ai-actions {
+    margin-top: 9px;
+}
+
+.firmware-ai-context {
+    color: #8293aa;
+    font-size: 10px;
+}
+
+.firmware-ai-generate,
+.firmware-ai-apply,
+.firmware-ai-discard {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 6px;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.firmware-ai-generate {
+    color: #e8e1ff;
+    background: #44377a;
+    border: 1px solid #7662c2;
+}
+
+.firmware-ai-generate:hover:not(:disabled) {
+    background: #51418f;
+}
+
+.firmware-ai-generate:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.firmware-ai-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 9px;
+    color: #ff9b9b;
+    font-size: 11px;
+}
+
+.firmware-ai-preview {
+    margin-top: 12px;
+    padding: 11px;
+    border: 1px solid #3a4b63;
+    border-radius: 7px;
+    background: #0d1520;
+}
+
+.firmware-ai-preview-heading {
+    align-items: flex-start;
+}
+
+.firmware-ai-summary {
+    margin: 9px 0;
+    color: #b5c5da;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.firmware-ai-warnings {
+    margin: 8px 0;
+    padding-left: 18px;
+    color: #f0c77e;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.firmware-ai-code {
+    max-height: 240px;
+    overflow: auto;
+    margin: 9px 0;
+    padding: 10px;
+    border-radius: 5px;
+    background: #080e16;
+    color: #cbd9eb;
+    font: 11px/1.5 'Cascadia Code', Consolas, monospace;
+    white-space: pre;
+}
+
+.firmware-ai-preview-actions {
+    justify-content: flex-start;
+}
+
+.firmware-ai-apply {
+    color: #c5f2d8;
+    background: #214b3a;
+    border: 1px solid #39765c;
+}
+
+.firmware-ai-apply:hover {
+    background: #2a5b46;
+}
+
+.firmware-ai-discard {
+    color: #b4c2d5;
+    background: #202c3b;
+    border: 1px solid #3a4b60;
+}
+
+@media (max-width: 650px) {
+    .firmware-ai-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .firmware-ai-generate {
+        width: 100%;
+    }
+}

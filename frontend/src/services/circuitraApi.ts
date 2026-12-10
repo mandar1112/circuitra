@@ -104,6 +104,36 @@ export interface EditorCompileResponse {
 }
 
 
+export interface AIStatus {
+    readyToCall: boolean;
+    provider?: string;
+    model?: string | null;
+    modelInstalled?: boolean;
+    providerAvailable?: boolean;
+    availableModels?: string[];
+    providerError?: string | null;
+}
+
+export interface FirmwareGenerationRequest {
+    prompt: string;
+    boardId?: string | null;
+    framework?: string | null;
+    circuit?: Record<string, unknown> | null;
+    existingFiles?: Array<{
+        name: string;
+        content: string;
+    }>;
+}
+
+export interface FirmwareGenerationResponse {
+    language: string;
+    filename: string;
+    code: string;
+    summary: string;
+    warnings: string[];
+}
+
+
 const configuredBase = (import.meta.env.VITE_CIRCUITRA_API_URL ?? '').trim();
 export const CIRCUITRA_API_BASE = (configuredBase || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 
@@ -174,3 +204,17 @@ export function compileEditorCode(fqbn: string, files: EditorCompileFile[] ): Pr
         },
     );
 }
+
+export function getAIStatus(): Promise<AIStatus> {
+    return requestJson<AIStatus>('/api/ai/status');
+}
+
+export function generateFirmware(
+    payload: FirmwareGenerationRequest,
+): Promise<FirmwareGenerationResponse> {
+    return requestJson<FirmwareGenerationResponse>('/api/ai/generate-code', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
