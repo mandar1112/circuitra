@@ -14,13 +14,21 @@ import {
     LoaderCircle,
     Save,
     ShieldCheck,
+    Sparkles,
     Terminal,
     Trash2,
 } from 'lucide-react';
-import { compileEditorCode, type EditorCompileResponse } from '../../../services/circuitraApi';
+import {
+    compileEditorCode,
+    generateFirmware,
+    getAIStatus,
+    type EditorCompileResponse,
+    type FirmwareGenerationResponse,
+} from '../../../services/circuitraApi';
 import type { WorkspaceState, WorkspaceCodeFile } from '../../../types/workspace';
 import { starterContentForFile } from '../../../data/codeTemplates';
 import './CodeEditorPanel.css';
+import './CodeEditorPanel.ai.css';
 
 
 interface CodeEditorPanelProps {
@@ -209,6 +217,12 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
     const [compileResult, setCompileResult] = useState<EditorCompileResponse | null>(null);
     const [compileError, setCompileError] = useState('');
 
+    const [aiPrompt, setAiPrompt] = useState('');
+    const [aiBusy, setAiBusy] = useState(false);
+    const [aiReady, setAiReady] = useState<boolean | null>(null);
+    const [aiError, setAiError] = useState('');
+    const [aiDraft, setAiDraft] = useState<FirmwareGenerationResponse | null>(null);
+
     // Arduino CLI targets currently configured by the backend.
     const [selectedFqbn, setSelectedFqbn] = useState('arduino:avr:uno');
 
@@ -235,6 +249,22 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
     useEffect(() => {
         saveProjectRef.current = onSaveProject;
     }, [onSaveProject]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        getAIStatus()
+            .then((status) => {
+                if (!cancelled) setAiReady(status.readyToCall);
+            })
+            .catch(() => {
+                if (!cancelled) setAiReady(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const updateWorkspace = (
         nextFiles: WorkspaceCodeFile[],
@@ -546,6 +576,99 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
         );
     }
 
+    const handleGenerateFirmware = async () => {
+        const prompt = aiPrompt.trim();
+
+        if (prompt.length < 3) {
+            setAiError('Describe what the firmware should do (at least 3 characters).');
+            return;
+        }
+
+        setAiBusy(true);
+        setAiError('');
+        setAiDraft(null);
+
+        try {
+            const sourceFiles = files
+                .filter((file) => ['ino', 'cpp', 'h', 'c'].includes(file.language))
+                .map((file) => ({
+                    name: file.name,
+                    content: file.content,
+                }));
+
+            const result = await generateFirmware({
+                prompt,
+                boardId: detectedBoardId,
+                framework: 'arduino',
+                circuit: {
+                    placedComponents: workspace.placedComponents,
+                },
+                existingFiles: sourceFiles,
+            });
+
+            setAiDraft(result);
+        } catch (error) {
+            setAiError(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to generate firmware. Check the AI backend and try again.'
+            );
+        } finally {
+            setAiBusy(false);
+        }
+    };
+
+    const handleApplyGeneratedFirmware = () => {
+        if (!aiDraft) return;
+
+        const safeName = (aiDraft.filename || 'main.ino')
+            .split(/[\\/]/)
+            .pop()
+            ?.replace(/[^a-zA-Z0-9._-]/g, '_') || 'main.ino';
+
+        const extension = safeName.split('.').pop()?.toLowerCase() ?? 'ino';
+        const languageByExtension: Record<string, WorkspaceCodeFile['language']> = {
+            ino: 'ino',
+            cpp: 'cpp',
+            h: 'h',
+            c: 'c',
+            txt: 'txt',
+        };
+        const language = languageByExtension[extension] ?? 'ino';
+        const existingFile = files.find(
+            (file) => file.name.toLowerCase() === safeName.toLowerCase()
+        );
+
+        if (existingFile) {
+            const confirmed = window.confirm(
+                `${safeName} already exists. Replace its contents with the generated firmware?`
+            );
+            if (!confirmed) return;
+
+            updateWorkspace(
+                files.map((file) =>
+                    file.id === existingFile.id
+                        ? { ...file, content: aiDraft.code, language }
+                        : file
+                ),
+                existingFile.id
+            );
+        } else {
+            const generatedFile: WorkspaceCodeFile = {
+                id: `${safeName}-${crypto.randomUUID()}`,
+                name: safeName,
+                language,
+                content: aiDraft.code,
+            };
+
+            updateWorkspace([...files, generatedFile], generatedFile.id);
+        }
+
+        setAiDraft(null);
+        setAiError('');
+        setClipboardMessage(`Applied generated firmware as ${safeName}.`);
+    };
+
     const handleCompile = async () => {
         setCompileError('');
         setCompileResult(null);
@@ -759,6 +882,110 @@ function CodeEditorPanel({ workspace, onWorkspaceChange, onSaveProject }: CodeEd
                     Delete file
                 </button>
             </div>
+
+            <section className="firmware-ai-panel" aria-label="AI firmware assistant">
+                <div className="firmware-ai-heading">
+                    <div className="firmware-ai-title">
+                        <Sparkles size={16} />
+                        <div>
+                            <strong>AI Firmware Assistant</strong>
+                            <span>
+                                {aiReady === null
+                                    ? 'Checking AI service...'
+                                    : aiReady
+                                        ? 'AI service ready'
+                                        : 'AI service unavailable or model not ready'}
+                            </span>
+                        </div>
+                    </div>
+                    <span className={`firmware-ai-status ${aiReady ? 'ready' : 'unavailable'}`}>
+                        {aiReady === null ? 'Checking' : aiReady ? 'Ready' : 'Unavailable'}
+                    </span>
+                </div>
+
+                <label className="firmware-ai-label" htmlFor="firmware-ai-prompt">
+                    What should this firmware do?
+                </label>
+                <textarea
+                    id="firmware-ai-prompt"
+                    className="firmware-ai-prompt"
+                    value={aiPrompt}
+                    onChange={(event) => setAiPrompt(event.target.value)}
+                    placeholder="Example: Read temperature from the connected sensor and print the value to the Serial Monitor every second."
+                    rows={3}
+                    maxLength={8000}
+                />
+
+                <div className="firmware-ai-actions">
+                    <span className="firmware-ai-context">
+                        Context: {detectedBoardId ?? 'No board detected'} · {files.length} project file(s)
+                    </span>
+                    <button
+                        type="button"
+                        className="firmware-ai-generate"
+                        onClick={() => void handleGenerateFirmware()}
+                        disabled={aiBusy || aiPrompt.trim().length < 3}
+                    >
+                        {aiBusy ? (
+                            <LoaderCircle size={14} className="compiler-spinner" />
+                        ) : (
+                            <Sparkles size={14} />
+                        )}
+                        {aiBusy ? 'Generating...' : 'Generate Firmware'}
+                    </button>
+                </div>
+
+                {aiError && (
+                    <div className="firmware-ai-error" role="alert">
+                        <AlertTriangle size={14} />
+                        <span>{aiError}</span>
+                    </div>
+                )}
+
+                {aiDraft && (
+                    <div className="firmware-ai-preview">
+                        <div className="firmware-ai-preview-heading">
+                            <div>
+                                <strong>Generated preview</strong>
+                                <span>{aiDraft.filename} · {aiDraft.language}</span>
+                            </div>
+                            <span className="firmware-ai-draft-note">Not applied yet</span>
+                        </div>
+
+                        {aiDraft.summary && (
+                            <p className="firmware-ai-summary">{aiDraft.summary}</p>
+                        )}
+
+                        {aiDraft.warnings?.length > 0 && (
+                            <ul className="firmware-ai-warnings">
+                                {aiDraft.warnings.map((warning, index) => (
+                                    <li key={`${index}-${warning}`}>{warning}</li>
+                                ))}
+                            </ul>
+                        )}
+
+                        <pre className="firmware-ai-code">{aiDraft.code}</pre>
+
+                        <div className="firmware-ai-preview-actions">
+                            <button
+                                type="button"
+                                className="firmware-ai-apply"
+                                onClick={handleApplyGeneratedFirmware}
+                            >
+                                <Check size={14} />
+                                Apply generated file
+                            </button>
+                            <button
+                                type="button"
+                                className="firmware-ai-discard"
+                                onClick={() => setAiDraft(null)}
+                            >
+                                Discard
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </section>
 
             <div className="code-editor-body">
                 <div className="code-monaco-host">
