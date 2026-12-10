@@ -100,7 +100,7 @@ function isCodeFile(value: unknown): value is Record<string, unknown> {
         || !isNonEmptyString(value.name, 512)
         || typeof value.content !== "string"
         || Buffer.byteLength(value.content, "utf8") > MAX_CODE_FILE_BYTES) return false;
-    return value.language === "ino" || value.language === "cpp" || value.language === "h" || value.language === "txt";
+    return value.language === "ino" || value.language === "cpp" || value.language === "h" || value.language === "c" || value.language === "txt";
 }
 
 /** Validate project structure before passing it from the privileged main process to React. */

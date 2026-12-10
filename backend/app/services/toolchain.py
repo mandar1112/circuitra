@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from fastapi import HTTPException
 
@@ -129,6 +130,128 @@ def _stage_sketch(project: dict[str, Any], temp_root: Path) -> tuple[Path, Path]
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     return sketch_dir, output_dir
+
+
+def compile_editor_files( requested_fqbn: str | None, files: list[Any] ) -> dict[str, Any]:
+    # Validate the target board.
+    fqbn = (requested_fqbn or "").strip()
+
+    if not fqbn or not FQBN_RE.fullmatch(fqbn):
+        raise HTTPException(
+            status_code=422,
+            detail="A valid board FQBN is required.",
+        )
+
+    cli = _cli_path()
+    if not cli:
+        raise HTTPException(
+            status_code=503,
+            detail="Arduino CLI was not found on PATH.",
+        )
+
+    if not files:
+        raise HTTPException(status_code=422, detail="No source files supplied.")
+
+    allowed_extensions = {".ino", ".cpp", ".c", ".h"}
+    validated_files = []
+    seen_names = set()
+    total_size = 0
+
+    for item in files:
+        filename = item.name
+        content = item.content
+
+        if (
+            not filename
+            or filename != Path(filename).name
+            or "\\" in filename
+            or any(ord(char) < 32 for char in filename)
+        ):
+            raise HTTPException(status_code=422, detail=f"Invalid filename: {filename}")
+
+        suffix = Path(filename).suffix.lower()
+        if suffix not in allowed_extensions and suffix != ".txt":
+            raise HTTPException(status_code=422, detail=f"Unsupported file: {filename}")
+
+        if filename.casefold() in seen_names:
+            raise HTTPException(status_code=422, detail=f"Duplicate filename: {filename}")
+
+        seen_names.add(filename.casefold())
+        total_size += len(content.encode("utf-8"))
+
+        validated_files.append((filename, content, suffix))
+
+    if total_size > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Total source size exceeds 8 MB.")
+
+    ino_files = [item for item in validated_files if item[2] == ".ino"]
+
+    if not ino_files:
+        raise HTTPException(
+            status_code=422,
+            detail="Add at least one .ino file before compiling.",
+        )
+
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+
+    # Keep compiled firmware in a persistent output directory.
+    output_dir = settings.data_dir / "editor-builds" / uuid4().hex
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(
+        prefix="circuitra-editor-",
+        dir=settings.data_dir,
+    ) as temp_name:
+        base = "CircuitraSketch"
+        sketch_dir = Path(temp_name) / base
+        sketch_dir.mkdir(parents=True, exist_ok=True)
+
+        primary = sorted(ino_files, key=lambda item: item[0].casefold())[0]
+
+        (sketch_dir / f"{base}.ino").write_text(
+            primary[1],
+            encoding="utf-8",
+        )
+
+        for filename, content, suffix in validated_files:
+            if suffix == ".txt" or filename == primary[0]:
+                continue
+
+            if suffix == ".ino" and Path(filename).stem == base:
+                continue
+
+            (sketch_dir / filename).write_text(
+                content,
+                encoding="utf-8",
+            )
+
+        result = _run(
+            [
+                cli,
+                "compile",
+                "--fqbn",
+                fqbn,
+                "--output-dir",
+                str(output_dir),
+                str(sketch_dir),
+            ],
+            settings.build_timeout_seconds,
+        )
+
+    return {
+        "success": result["exitCode"] == 0,
+        "fqbn": fqbn,
+        "exitCode": result["exitCode"],
+        "stdout": result["stdout"],
+        "stderr": result["stderr"],
+        "command": result["command"],
+        "artifactDirectory": str(output_dir),
+        "message": (
+            "Compilation successful."
+            if result["exitCode"] == 0
+            else "Compilation failed. See compiler output."
+        ),
+    }
 
 
 def build_project(project_id: str, requested_fqbn: str | None = None) -> dict[str, Any]:

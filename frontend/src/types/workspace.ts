@@ -34,7 +34,7 @@ export interface CircuitWire {
 
 export type CircuitEditorMode = '2d' | '3d';
 
-export type WorkspaceCodeLanguage = 'ino' | 'cpp' | 'h' | 'txt';
+export type WorkspaceCodeLanguage = 'ino' | 'cpp' | 'h' | 'c' | 'txt';
 
 export interface WorkspaceCodeFile {
     id: string;

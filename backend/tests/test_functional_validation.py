@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.agents.functional_validation import apply_functional_validation
+from backend.app.agents.functional_validation import apply_functional_validation
 
 
 def _selected(component_id: str, name: str, role: str, reason: str = "Selected for the requested design.") -> dict:
